@@ -7,8 +7,8 @@
 		VisualEditorTools
 	} from '../AppState.svelte';
 	import {
-		GetNameIdForElementPoint,
-		GetNameIdForPathPoint,
+		AreNodeFrameDetailsEqual,
+		NodeType,
 		RigLayeringOrderNodeType,
 		RigPointInterpolationType,
 		SelectedNodeType,
@@ -438,7 +438,11 @@
 		);
 
 		let pointFrame = pageState?.nodeFrames.find(
-			(n) => n.nodeType === SelectedNodeType.Element && n.nodeId === element.name
+			(n) =>
+				AreNodeFrameDetailsEqual(n.node_deets, {
+					node_type: SelectedNodeType.Element,
+					node_guid: element.guid
+				})
 		);
 		if (
 			!pointFrame ||
@@ -446,8 +450,10 @@
 			pointFrame.physicalPosition.y !== elementCalculatedPosition.y
 		) {
 			appState.AddOrUpdatePageStateNodeFrame(pageId, {
-				nodeId: element.name,
-				nodeType: SelectedNodeType.Element,
+				node_deets: {
+					node_type: SelectedNodeType.Element,
+					node_guid: element.guid
+				},
 				physicalPosition: elementCalculatedPosition,
 				physicalTransformOrigin: { x: 0, y: 0 },
 				worldX: elementWorldX,
@@ -468,9 +474,13 @@
 			let nextPoint = element.points[nextPointIndex];
 			if (!nextPoint) return;
 			if (nextPointIndex === 0 && !element.closed) return;
-			let id = GetNameIdForElementPoint(element.name, index);
 			let pointFrame = pageState?.nodeFrames.find(
-				(n) => n.nodeType === SelectedNodeType.Point && n.nodeId === id
+				(n) =>
+					AreNodeFrameDetailsEqual(n.node_deets, {
+						node_type: SelectedNodeType.Point,
+						parent_node_guid: element.guid,
+						node_index: index
+					})
 			);
 			if (
 				!pointFrame ||
@@ -478,8 +488,11 @@
 				pointFrame.physicalPosition.y !== calculatedPointPosition.y
 			) {
 				appState.AddOrUpdatePageStateNodeFrame(pageId, {
-					nodeId: id,
-					nodeType: SelectedNodeType.Point,
+					node_deets: {
+						node_type: SelectedNodeType.Point,
+						parent_node_guid: element.guid,
+						node_index: index
+					},
 					physicalPosition: calculatedPointPosition,
 					physicalTransformOrigin: { x: 0, y: 0 },
 					worldX: elementWorldX,
@@ -531,9 +544,14 @@
 						elementWorldY
 					);
 					ctx.lineTo(calculatedPathPointPhysical.x, calculatedPathPointPhysical.y);
-					let name = GetNameIdForPathPoint(element.name, index, i);
 					let frame = pageState?.nodeFrames.find(
-						(nf) => nf.nodeId === name && nf.nodeType === SelectedNodeType.PathPoint
+						(nf) =>
+							AreNodeFrameDetailsEqual(nf.node_deets, {
+								node_type: NodeType.PathPoint,
+								parent_node_guid: element.guid,
+								node_parent_index: index,
+								node_index: i
+							})
 					);
 					if (
 						!frame ||
@@ -541,8 +559,12 @@
 						frame.physicalPosition.y !== calculatedPathPointPhysical.y
 					) {
 						appState.AddOrUpdatePageStateNodeFrame(pageId, {
-							nodeId: name,
-							nodeType: SelectedNodeType.PathPoint,
+							node_deets: {
+								node_type: NodeType.PathPoint,
+								parent_node_guid: element.guid,
+								node_parent_index: index,
+								node_index: i
+							},
 							physicalPosition: calculatedPathPointPhysical,
 							physicalTransformOrigin: { x: 0, y: 0 },
 							worldX: elementWorldX,
@@ -587,9 +609,14 @@
 						elementWorldY
 					);
 					ctx.lineTo(calculatedPathPointPhysical.x, calculatedPathPointPhysical.y);
-					let name = GetNameIdForPathPoint(element.name, index, i);
 					let frame = pageState?.nodeFrames.find(
-						(nf) => nf.nodeId === name && nf.nodeType === SelectedNodeType.PathPoint
+						(nf) =>
+							AreNodeFrameDetailsEqual(nf.node_deets, {
+								node_type: NodeType.PathPoint,
+								parent_node_guid: element.guid,
+								node_parent_index: index,
+								node_index: i
+							})
 					);
 					if (
 						!frame ||
@@ -597,8 +624,12 @@
 						frame.physicalPosition.y !== calculatedPathPointPhysical.y
 					) {
 						appState.AddOrUpdatePageStateNodeFrame(pageId, {
-							nodeId: name,
-							nodeType: SelectedNodeType.PathPoint,
+							node_deets: {
+								node_type: NodeType.PathPoint,
+								parent_node_guid: element.guid,
+								node_parent_index: index,
+								node_index: i
+							},
 							physicalPosition: calculatedPathPointPhysical,
 							physicalTransformOrigin: { x: 0, y: 0 },
 							worldX: elementWorldX,
@@ -608,12 +639,51 @@
 				}
 			}
 		});
+		if (pageState) {
+			for (let frameIndex = pageState.nodeFrames.length - 1; frameIndex >= 0; frameIndex--) {
+				let details = pageState.nodeFrames[frameIndex].node_deets;
+				if (
+					details.node_type === SelectedNodeType.Point &&
+					details.parent_node_guid === element.guid &&
+					(details.node_index >= element.points.length ||
+						(details.node_index === element.points.length - 1 && !element.closed))
+				) {
+					pageState.nodeFrames.splice(frameIndex, 1);
+					continue;
+				}
+				if (
+					details.node_type !== NodeType.PathPoint ||
+					details.parent_node_guid !== element.guid
+				) {
+					continue;
+				}
+				let segment = element.points[details.node_parent_index];
+				let nextPointIndex =
+					details.node_parent_index >= element.points.length - 1
+						? 0
+						: details.node_parent_index + 1;
+				let isActivePathPoint =
+					segment !== undefined &&
+					element.points[nextPointIndex] !== undefined &&
+					(nextPointIndex !== 0 || element.closed) &&
+					segment.steps >= details.node_index &&
+					details.node_index > 0 &&
+					segment.controls !== undefined &&
+					segment.controls.length > 0 &&
+					segment.controls.length <= 2 &&
+					segment.interpolation_type !== RigPointInterpolationType.Linear;
+				if (!isActivePathPoint) pageState.nodeFrames.splice(frameIndex, 1);
+			}
+		}
 		if (element.closed) ctx.closePath();
 		if (element.stroke_width > 0) ctx.stroke();
 		if (element.filled && element.closed) ctx.fill();
 
-		let splitSelectedVisualEditorNodeName = pageState?.selectedNode?.name.split('_PIndex_');
-		let isParentElement = element.name === splitSelectedVisualEditorNodeName?.[0];
+		let selectedNode = pageState?.selectedNode;
+		let isParentElement =
+			(selectedNode?.node_type === SelectedNodeType.Point ||
+				selectedNode?.node_type === SelectedNodeType.ControlPoint) &&
+			selectedNode.parent_node_guid === element.guid;
 
 		//debug/visual editor
 		element.points.forEach((point, pointIndex) => {
@@ -621,8 +691,8 @@
 				element.show_points ||
 				(pageState?.visualEditorEnabled &&
 					isParentElement &&
-					pointIndex === pageState.selectedNode?.index &&
-					pageState.selectedNode.type === SelectedNodeType.Point)
+					selectedNode?.node_type === SelectedNodeType.Point &&
+					pointIndex === selectedNode.node_index)
 			) {
 				ctx.beginPath();
 				let calculatedPointPosition = CalculatePhysicalPositionFromPhysicalPosition(
@@ -645,8 +715,8 @@
 				if (
 					pageState?.visualEditorEnabled &&
 					isParentElement &&
-					pointIndex === pageState.selectedNode?.index &&
-					pageState.selectedNode.type === SelectedNodeType.Point
+					selectedNode?.node_type === SelectedNodeType.Point &&
+					pointIndex === selectedNode.node_index
 				) {
 					if (
 						calculatedPointPosition.x !== pageState.selectedNodePhysicalPosition?.x ||
@@ -658,7 +728,9 @@
 				}
 			}
 
-			let isParentPoint = pointIndex === parseInt(splitSelectedVisualEditorNodeName?.[1] ?? '');
+			let isParentPoint =
+				selectedNode?.node_type === SelectedNodeType.ControlPoint &&
+				selectedNode.node_parent_index === pointIndex;
 			point.controls?.forEach((control, controlIndex) => {
 				if (
 					pageState &&
@@ -668,8 +740,8 @@
 						(pageState.visualEditorEnabled &&
 							isParentElement &&
 							isParentPoint &&
-							controlIndex === pageState.selectedNode?.index &&
-							pageState.selectedNode.type === SelectedNodeType.ControlPoint))
+							selectedNode?.node_type === SelectedNodeType.ControlPoint &&
+							controlIndex === selectedNode.node_index))
 				) {
 					ctx.beginPath();
 					let controlPoint = {
@@ -695,11 +767,11 @@
 					ctx.fill();
 
 					if (
-						controlIndex === pageState.selectedNode?.index &&
+						selectedNode?.node_type === SelectedNodeType.ControlPoint &&
+						controlIndex === selectedNode.node_index &&
 						pageState.visualEditorEnabled &&
 						isParentElement &&
-						isParentPoint &&
-						pageState.selectedNode.type === SelectedNodeType.ControlPoint
+						isParentPoint
 					) {
 						if (
 							pageState.selectedNodePhysicalPosition?.x !== calculatedControlPointPhysical.x ||
@@ -720,8 +792,8 @@
 			if (
 				element.show_position_point ||
 				(pageState?.visualEditorEnabled &&
-					pageState.selectedNode?.type === SelectedNodeType.Element &&
-					element.name === pageState.selectedNode.name)
+					pageState.selectedNode?.node_type === SelectedNodeType.Element &&
+					element.guid === pageState.selectedNode.node_guid)
 			) {
 				ctx.beginPath();
 				ctx.arc(
@@ -736,8 +808,8 @@
 				ctx.fill();
 				if (
 					pageState?.visualEditorEnabled &&
-					pageState.selectedNode?.type === SelectedNodeType.Element &&
-					element.name === pageState.selectedNode.name
+					pageState.selectedNode?.node_type === SelectedNodeType.Element &&
+					element.guid === pageState.selectedNode.node_guid
 				) {
 					if (
 						elementCalculatedPosition.x !== pageState.selectedNodePhysicalPosition?.x ||
@@ -809,7 +881,8 @@
 
 		if (
 			(!pageState?.disableAllDebugOptions && rigObject.show_position_point) ||
-			(pageState?.visualEditorEnabled && pageState.selectedNode?.type === SelectedNodeType.Root)
+			(pageState?.visualEditorEnabled &&
+				pageState.selectedNode?.node_type === SelectedNodeType.Root)
 		) {
 			ctx.beginPath();
 			ctx.arc(
@@ -824,7 +897,7 @@
 			ctx.fill();
 			if (
 				pageState?.visualEditorEnabled &&
-				pageState.selectedNode?.type === SelectedNodeType.Root
+				pageState.selectedNode?.node_type === SelectedNodeType.Root
 			) {
 				if (
 					physicalRigCenter.x !== pageState.selectedNodePhysicalPosition?.x ||
@@ -912,7 +985,11 @@
 				};
 
 				let pointFrame = pageState?.nodeFrames.find(
-					(n) => n.nodeType === SelectedNodeType.Group && n.nodeId === group.id
+					(n) =>
+						AreNodeFrameDetailsEqual(n.node_deets, {
+							node_type: SelectedNodeType.Group,
+							node_guid: group.guid
+						})
 				);
 				if (
 					!pointFrame ||
@@ -920,8 +997,10 @@
 					pointFrame.physicalPosition.y !== groupCalculatedPosition.y
 				) {
 					appState.AddOrUpdatePageStateNodeFrame(pageId, {
-						nodeId: group.id,
-						nodeType: SelectedNodeType.Group,
+						node_deets: {
+							node_type: SelectedNodeType.Group,
+							node_guid: group.guid
+						},
 						physicalPosition: groupCalculatedPosition,
 						physicalTransformOrigin: physicalRigCenter,
 						worldX: groupWorldX,
@@ -940,8 +1019,8 @@
 					if (
 						group.show_position_point ||
 						(pageState?.visualEditorEnabled &&
-							pageState.selectedNode?.type === SelectedNodeType.Group &&
-							group.id === pageState.selectedNode.name)
+							pageState.selectedNode?.node_type === SelectedNodeType.Group &&
+							group.guid === pageState.selectedNode.node_guid)
 					) {
 						ctx.beginPath();
 						ctx.arc(
@@ -972,8 +1051,8 @@
 
 				if (
 					pageState?.visualEditorEnabled &&
-					pageState.selectedNode?.type === SelectedNodeType.Group &&
-					group.id === pageState.selectedNode.name
+					pageState.selectedNode?.node_type === SelectedNodeType.Group &&
+					group.guid === pageState.selectedNode.node_guid
 				) {
 					if (
 						!pageState.selectedNodePhysicalPosition ||
@@ -1023,8 +1102,8 @@
 			pageState?.currentVisualEditorMode === VisualEditorModes.VISUAL
 		) {
 			if (
-				pageState.selectedNode?.type === SelectedNodeType.Point ||
-				pageState.selectedNode?.type === SelectedNodeType.ControlPoint ||
+				pageState.selectedNode?.node_type === SelectedNodeType.Point ||
+				pageState.selectedNode?.node_type === SelectedNodeType.ControlPoint ||
 				currentVisualEditorTool === VisualEditorTools.MOVE
 			) {
 				if (!pageState.selectedNodePhysicalPosition) return;
@@ -1254,11 +1333,13 @@
 				if (pageState.currentVisualEditorTool === VisualEditorTools.SELECT) {
 					rigObject.layering_order.forEach((lo, loIndex) => {
 						if (lo.type === RigLayeringOrderNodeType.Element) {
+							let element = rigObject.elements.find((e) => e.name === lo.id);
+							if (!element) return;
 							let elementPointsNodeFrames = pageState.nodeFrames.filter(
 								(nf) =>
-									nf.nodeId.includes(lo.id + '_PIndex_') &&
-									nf.nodeType !== SelectedNodeType.ControlPoint &&
-									nf.nodeType !== SelectedNodeType.Element
+									(nf.node_deets.node_type === SelectedNodeType.Point ||
+										nf.node_deets.node_type === NodeType.PathPoint) &&
+									nf.node_deets.parent_node_guid === element.guid
 							);
 							if (
 								IsPhysicalPointWithinElement(
@@ -1270,9 +1351,8 @@
 							) {
 								//console.log("inside of element '" + lo.id + "'!");
 								appState.UpdatePageStateSelectedNode(pageId, {
-									name: lo.id,
-									index: rigObject.elements.findIndex((e) => e.name === lo.id) ?? 0,
-									type: SelectedNodeType.Element
+									node_type: SelectedNodeType.Element,
+									node_guid: element.guid
 								});
 							} else {
 								//console.log("not inside of element '" + lo.id + "'!");
@@ -1291,9 +1371,9 @@
 									.forEach((e, eIndex) => {
 										let elementNodeFrames = pageState.nodeFrames.filter(
 											(nf) =>
-												nf.nodeId.includes(e.name + '_PIndex_') &&
-												nf.nodeType !== SelectedNodeType.ControlPoint &&
-												nf.nodeType !== SelectedNodeType.Element
+												(nf.node_deets.node_type === SelectedNodeType.Point ||
+													nf.node_deets.node_type === NodeType.PathPoint) &&
+												nf.node_deets.parent_node_guid === e.guid
 										);
 										elementNodeFrames.forEach((nf) => {
 											//console.log($state.snapshot(nf));
@@ -1315,11 +1395,13 @@
 									])
 								) {
 									//console.log("Cursor is inside of group '" + lo.id + "'!");
-									appState.UpdatePageStateSelectedNode(pageId, {
-										name: lo.id,
-										index: rigObject.groups.findIndex((g) => g.id === lo.id) ?? 0,
-										type: SelectedNodeType.Group
-									});
+									let group = rigObject.groups.find((g) => g.id === lo.id);
+									if (group) {
+										appState.UpdatePageStateSelectedNode(pageId, {
+											node_type: SelectedNodeType.Group,
+											node_guid: group.guid
+										});
+									}
 								} else {
 									//console.log("Cursor is not inside of group '" + lo.id + "'!");
 								}
@@ -1330,8 +1412,9 @@
 									.forEach((e, eIndex) => {
 										let elementPointsNodeFrames = pageState.nodeFrames.filter(
 											(nf) =>
-												nf.nodeId.includes(e.name + '_PIndex_') &&
-												nf.nodeType !== SelectedNodeType.ControlPoint
+												(nf.node_deets.node_type === SelectedNodeType.Point ||
+													nf.node_deets.node_type === NodeType.PathPoint) &&
+												nf.node_deets.parent_node_guid === e.guid
 										);
 										if (
 											IsPhysicalPointWithinElement(
@@ -1343,9 +1426,8 @@
 										) {
 											//console.log("Cusor is inside of element '" + e.name + "'!");
 											appState.UpdatePageStateSelectedNode(pageId, {
-												name: e.name,
-												index: rigObject.elements.findIndex((e) => e.name === lo.id) ?? 0,
-												type: SelectedNodeType.Element
+												node_type: SelectedNodeType.Element,
+												node_guid: e.guid
 											});
 										} else {
 											//console.log("Cursor is not inside of element '" + e.name + "'!");
@@ -1388,7 +1470,9 @@
 
 			switch (currentVisualEditorTool) {
 				case VisualEditorTools.MOVE:
-					switch (pageState?.selectedNode?.type) {
+					let moveSelectedNode = pageState.selectedNode;
+					if (!moveSelectedNode) return;
+					switch (moveSelectedNode.node_type) {
 						case SelectedNodeType.Root:
 							if (lockHorizontal && !lockVertical) {
 								rigObject.offsets.position.x = virtualCursorPosition.x + grabOffset.x / scaleUnit;
@@ -1403,7 +1487,7 @@
 							break;
 						case SelectedNodeType.Group:
 							let selectedGroup = rigObject.groups.find(
-								(g) => g.id === pageState.selectedNode?.name
+								(g) => g.guid === moveSelectedNode.node_guid
 							);
 							if (!selectedGroup) return;
 							cursorPhysicalPosition.x += grabOffset.x;
@@ -1436,7 +1520,7 @@
 							break;
 						case SelectedNodeType.Element:
 							let selectedElement = rigObject.elements.find(
-								(e) => e.name === pageState.selectedNode?.name
+								(e) => e.guid === moveSelectedNode.node_guid
 							);
 							if (!selectedElement) return;
 							let group = selectedElement.group_id
@@ -1445,7 +1529,11 @@
 
 							let groupNodeFrame = group
 								? pageState.nodeFrames.find(
-										(n) => n.nodeId === group.id && n.nodeType === SelectedNodeType.Group
+										(n) =>
+											AreNodeFrameDetailsEqual(n.node_deets, {
+												node_type: SelectedNodeType.Group,
+												node_guid: group.guid
+											})
 									)
 								: null;
 							if (group && !groupNodeFrame) {
@@ -1495,19 +1583,22 @@
 							break;
 						case SelectedNodeType.Point:
 							let parentElement = rigObject.elements.find(
-								(e) => e.name === pageState.selectedNode?.name.split('_PIndex_')[0]
+								(e) => e.guid === moveSelectedNode.parent_node_guid
 							);
 							if (!parentElement) return;
 							let parentElementGroup = parentElement.group_id
 								? rigObject.groups.find((g) => g.id === parentElement!.group_id)
 								: null;
-							let point = parentElement.points[pageState.selectedNode.index];
+							let point = parentElement.points[moveSelectedNode.node_index];
 							if (!point) return;
 
 							let parentElementFrame = parentElement
 								? pageState.nodeFrames.find(
 										(n) =>
-											n.nodeId === parentElement!.name && n.nodeType === SelectedNodeType.Element
+											AreNodeFrameDetailsEqual(n.node_deets, {
+												node_type: SelectedNodeType.Element,
+												node_guid: parentElement!.guid
+											})
 									)
 								: null;
 							if (!parentElementFrame) return;
@@ -1550,9 +1641,8 @@
 							}
 							break;
 						case SelectedNodeType.ControlPoint:
-							let splitSelectedNodeName = pageState.selectedNode?.name.split('_PIndex_');
 							let parentElement2 = rigObject.elements.find(
-								(e) => e.name === splitSelectedNodeName[0]
+								(e) => e.guid === moveSelectedNode.parent_node_guid
 							);
 							if (!parentElement2) {
 								console.error('Unable to find parentElement of control point!');
@@ -1561,7 +1651,7 @@
 							let parentElementGroup2 = parentElement2.group_id
 								? rigObject.groups.find((g) => g.id === parentElement2.group_id)
 								: null;
-							let point2 = parentElement2.points[parseInt(splitSelectedNodeName[1])];
+							let point2 = parentElement2.points[moveSelectedNode.node_parent_index];
 							if (!point2) {
 								console.error('Unable to find parent point for control point!');
 								return;
@@ -1569,11 +1659,11 @@
 
 							let parentPointFrame = pageState.nodeFrames.find(
 								(n) =>
-									n.nodeId ===
-										GetNameIdForElementPoint(
-											parentElement2.name,
-											parseInt(splitSelectedNodeName[1])
-										) && n.nodeType === SelectedNodeType.Point
+									AreNodeFrameDetailsEqual(n.node_deets, {
+										node_type: SelectedNodeType.Point,
+										parent_node_guid: parentElement2.guid,
+										node_index: moveSelectedNode.node_parent_index
+									})
 							);
 							if (!parentPointFrame) {
 								console.error('Unable to find parentPointFrame!');
@@ -1581,14 +1671,18 @@
 							}
 
 							let parentElement2Frame = pageState.nodeFrames.find(
-								(n) => n.nodeId === parentElement2.name && n.nodeType === SelectedNodeType.Element
+								(n) =>
+									AreNodeFrameDetailsEqual(n.node_deets, {
+										node_type: SelectedNodeType.Element,
+										node_guid: parentElement2.guid
+									})
 							);
 							if (!parentElement2Frame) {
 								console.error('Unable to find nodeFrame for parentElement2 for control point!');
 								return;
 							}
 
-							let controlPoint = point2.controls?.[pageState.selectedNode.index];
+							let controlPoint = point2.controls?.[moveSelectedNode.node_index];
 							if (!controlPoint) {
 								console.error('Unable to find control point in parentPoint!');
 								return;
@@ -1640,6 +1734,7 @@
 				case VisualEditorTools.ROTATE:
 					if (!isRotating || !pageState.selectedNodePhysicalPosition || !pageState.selectedNode)
 						return;
+					let rotateSelectedNode = pageState.selectedNode;
 					let startVector: RigVector2 = {
 						x: cursorStartPosition.x - pageState.selectedNodePhysicalPosition.x,
 						y: cursorStartPosition.y - pageState.selectedNodePhysicalPosition.y
@@ -1653,14 +1748,14 @@
 					let angleDelta = -(currentAngle - startAngle); //-output to make it so it rotates correctly with the mouse
 					let degreesRotation = angleDelta * (180 / Math.PI);
 					degreesRotation = ((degreesRotation % 360) + 360) % 360; //first gets the remainder then add 360 to keep it positve then if it was already positive do % 360 to lock it between 0 and 360 again.
-					switch (pageState?.selectedNode?.type) {
+					switch (rotateSelectedNode.node_type) {
 						case SelectedNodeType.Root:
 							if (rotationCircle === 'One') rigObject.offsets.rotation = degreesRotation;
 							else if (rotationCircle === 'Two') rigObject.offsets.rotation_two = degreesRotation;
 							break;
 						case SelectedNodeType.Group:
 							let currentGroup = rigObject.groups.find(
-								(g) => g.id === pageState.selectedNode?.name
+								(g) => g.guid === rotateSelectedNode.node_guid
 							);
 							if (!currentGroup) return;
 							if (rotationCircle === 'One') currentGroup.offsets.rotation = degreesRotation;
@@ -1669,7 +1764,7 @@
 							break;
 						case SelectedNodeType.Element:
 							let currentElement = rigObject.elements.find(
-								(e) => e.name === pageState.selectedNode?.name
+								(e) => e.guid === rotateSelectedNode.node_guid
 							);
 							if (!currentElement) return;
 							if (rotationCircle === 'One') currentElement.offsets.rotation = degreesRotation;
@@ -1686,6 +1781,8 @@
 						(scalingAxis !== 'X' && scalingAxis !== 'Y')
 					)
 						return;
+					let scaleSelectedNode = pageState.selectedNode;
+					if (!scaleSelectedNode) return;
 					let scaleDistance =
 						scalingAxis === 'X'
 							? cursorPhysicalPosition.x - cursorStartPosition.x
@@ -1696,7 +1793,7 @@
 							? absoluteScaleArrowDistance / 3
 							: absoluteScaleArrowDistance;
 					if (lastScaleDistance === null) lastScaleDistance = scaleDistance;
-					switch (pageState?.selectedNode?.type) {
+					switch (scaleSelectedNode.node_type) {
 						case SelectedNodeType.Root:
 							if (scalingAxis === 'X') {
 								scaleDelta =
@@ -1723,7 +1820,7 @@
 							break;
 						case SelectedNodeType.Group:
 							let currentGroup = rigObject.groups.find(
-								(g) => g.id === pageState.selectedNode?.name
+								(g) => g.guid === scaleSelectedNode.node_guid
 							);
 							if (!currentGroup) return;
 							if (scalingAxis === 'X') {
@@ -1752,7 +1849,7 @@
 							break;
 						case SelectedNodeType.Element:
 							let currentElement = rigObject.elements.find(
-								(e) => e.name === pageState.selectedNode?.name
+								(e) => e.guid === scaleSelectedNode.node_guid
 							);
 							if (!currentElement) return;
 							if (scalingAxis === 'X') {
@@ -1807,8 +1904,8 @@
 	$effect(() => {
 		if (
 			pageState?.selectedNode &&
-			(pageState.selectedNode.type === SelectedNodeType.Point ||
-				pageState.selectedNode.type === SelectedNodeType.ControlPoint) &&
+			(pageState.selectedNode.node_type === SelectedNodeType.Point ||
+				pageState.selectedNode.node_type === SelectedNodeType.ControlPoint) &&
 			pageState.currentVisualEditorTool !== VisualEditorTools.MOVE
 		) {
 			//force points and control points to use the move tool
@@ -1820,8 +1917,8 @@
 			if (!pageState?.selectedNode) return;
 			if (
 				pageState.clickedOnPoint &&
-				pageState.selectedNode.type !== SelectedNodeType.Point &&
-				pageState.selectedNode.type !== SelectedNodeType.ControlPoint
+				pageState.selectedNode.node_type !== SelectedNodeType.Point &&
+				pageState.selectedNode.node_type !== SelectedNodeType.ControlPoint
 			) {
 				pageState.clickedOnPoint = false;
 				appState.UpdatePageStateVisualEditorTool(pageId, pageState.lastVisualEditorTool);

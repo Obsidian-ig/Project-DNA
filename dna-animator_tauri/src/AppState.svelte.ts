@@ -1,5 +1,5 @@
 import { untrack } from "svelte";
-import { createDefaultRigObject, RigControlPointParameters, RigElementParameters, RigGroupParameters, RigObjectParameters, RigPointInterpolationType, RigPointParameters, SelectedNodeType, type NodeFrame, type RigElement, type RigGroup, type RigObject, type RigPoint, type RigVector2, type SelectedNode } from "./DNARig";
+import { AreNodeFrameDetailsEqual, createDefaultRigObject, RigControlPointParameters, RigElementParameters, RigGroupParameters, RigObjectParameters, RigPointInterpolationType, RigPointParameters, SelectedNodeType, type NodeFrame, type RigElement, type RigGroup, type RigObject, type RigPoint, type RigVector2, type SelectedNode } from "./DNARig";
 
 //supported themes
 export enum Theme {
@@ -349,7 +349,7 @@ export const CreateDefaultAppConfig = (overrides: Partial<AppConfig> = {}): AppC
 
 export const CreateAllDefaultPageStates = (): PageState[] => {
     return [
-        CreateDefaultPageState({title: "Rig Playground", id: "rig_playground"})
+        CreateDefaultPageState({ title: "Rig Playground", id: "rig_playground" })
     ];
 };
 
@@ -526,7 +526,9 @@ class AppState {
             console.log("Failed to find page state with id: '" + pageStateId + "'!");
             return;
         }
-        let frameExists = pageState.nodeFrames.findIndex(n => n.nodeType === nodeFrame.nodeType && n.nodeId === nodeFrame.nodeId);
+        let frameExists = pageState.nodeFrames.findIndex((n) =>
+            AreNodeFrameDetailsEqual(n.node_deets, nodeFrame.node_deets)
+        );
         if (frameExists < 0 || frameExists > pageState.nodeFrames.length) {
             pageState.nodeFrames.push(nodeFrame);
             return;
@@ -577,92 +579,92 @@ class AppState {
                         }
                         break;
                     case "disabled_all_debug_options":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             pageState.disableAllDebugOptions = removedChange.old_value;
                         }
                         break;
                     case "hide_all_elements":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             pageState.hideAllElements = removedChange.old_value;
                         }
                         break;
                     case "hide_all_groups":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             pageState.hideAllGroups = removedChange.old_value;
                         }
                         break;
                     case "offsets.position.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.offsets.position.x = removedChange.old_value;
                         }
                         break;
                     case "offsets.position.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.offsets.position.y = removedChange.old_value;
                         }
                         break;
                     case "offsets.rotation":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.offsets.rotation = removedChange.old_value;
                         }
                         break;
                     case "offsets.rotation_two":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.offsets.rotation_two = removedChange.old_value;
                         }
                         break;
                     case "offsets.scale.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.offsets.scale.x = removedChange.old_value;
                         }
                         break;
                     case "offsets.scale.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.offsets.scale.y = removedChange.old_value;
                         }
                         break;
                     case "position.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.transforms.position.x = removedChange.old_value;
                         }
                         break;
                     case "position.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.transforms.position.y = removedChange.old_value;
                         }
                         break;
                     case "position_point_color":
-                        if (typeof removedChange.old_value ===  "string") {
+                        if (typeof removedChange.old_value === "string") {
                             pageState.loadedRig.position_point_color = removedChange.old_value;
                         }
                         break;
                     case "position_point_radius":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.position_point_radius = removedChange.old_value;
                         }
                         break;
                     case "rotation":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.transforms.rotation = removedChange.old_value;
                         }
                         break;
                     case "rotation_two":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.transforms.rotation_two = removedChange.old_value;
                         }
                         break;
                     case "scale.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.transforms.scale.x = removedChange.old_value;
                         }
                         break;
                     case "scale.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             pageState.loadedRig.transforms.scale.y = removedChange.old_value;
                         }
                         break;
                     case "show_position_point":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             pageState.loadedRig.show_position_point = removedChange.old_value;
                         }
                         break;
@@ -676,62 +678,62 @@ class AppState {
                 }
                 switch (removedChange.changed_property) {
                     case "offsets.position.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.position.x = removedChange.old_value;
                         }
                         break;
                     case "offsets.position.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.position.y = removedChange.old_value;
                         }
                         break;
                     case "offsets.rotation":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.rotation = removedChange.old_value;
                         }
                         break;
                     case "offsets.rotation_two":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.rotation_two = removedChange.old_value;
                         }
                         break;
                     case "offsets.scale.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.scale.x = removedChange.old_value;
                         }
                         break;
                     case "offsets.scale.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.scale.y = removedChange.old_value;
                         }
                         break;
                     case "position.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.position.x = removedChange.old_value;
                         }
                         break;
                     case "position.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.position.y = removedChange.old_value;
                         }
                         break;
                     case "rotation":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.rotation = removedChange.old_value;
                         }
                         break;
                     case "rotation_two":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.rotation_two = removedChange.old_value;
                         }
                         break;
                     case "scale.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.scale.x = removedChange.old_value;
                         }
                         break;
                     case "scale.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.scale.y = removedChange.old_value;
                         }
                         break;
@@ -741,32 +743,32 @@ class AppState {
                         }
                         break;
                     case "show_position_point":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             item.show_position_point = removedChange.old_value;
                         }
                         break;
                     case "position_point_color":
-                        if (typeof removedChange.old_value ===  "string") {
+                        if (typeof removedChange.old_value === "string") {
                             item.position_point_color = removedChange.old_value;
                         }
                         break;
                     case "position_point_radius":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.position_point_radius = removedChange.old_value;
                         }
                         break;
                     case "show_origin_point":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             item.show_origin_point = removedChange.old_value;
                         }
                         break;
                     case "origin_point_color":
-                        if (typeof removedChange.old_value ===  "string") {
+                        if (typeof removedChange.old_value === "string") {
                             item.origin_point_color = removedChange.old_value;
                         }
                         break;
                     case "origin_point_radius":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.origin_point_radius = removedChange.old_value;
                         }
                         break;
@@ -780,62 +782,62 @@ class AppState {
                 }
                 switch (removedChange.changed_property) {
                     case "offsets.position.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.position.x = removedChange.old_value;
                         }
                         break;
                     case "offsets.position.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.position.y = removedChange.old_value;
                         }
                         break;
                     case "offsets.rotation":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.rotation = removedChange.old_value;
                         }
                         break;
                     case "offsets.rotation_two":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.rotation_two = removedChange.old_value;
                         }
                         break;
                     case "offsets.scale.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.scale.x = removedChange.old_value;
                         }
                         break;
                     case "offsets.scale.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.offsets.scale.y = removedChange.old_value;
                         }
                         break;
                     case "position.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.position.x = removedChange.old_value;
                         }
                         break;
                     case "position.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.position.y = removedChange.old_value;
                         }
                         break;
                     case "rotation":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.rotation = removedChange.old_value;
                         }
                         break;
                     case "rotation_two":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.rotation_two = removedChange.old_value;
                         }
                         break;
                     case "scale.x":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.scale.x = removedChange.old_value;
                         }
                         break;
                     case "scale.y":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.transforms.scale.y = removedChange.old_value;
                         }
                         break;
@@ -845,32 +847,32 @@ class AppState {
                         }
                         break;
                     case "show_position_point":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             item.show_position_point = removedChange.old_value;
                         }
                         break;
                     case "position_point_color":
-                        if (typeof removedChange.old_value ===  "string") {
+                        if (typeof removedChange.old_value === "string") {
                             item.position_point_color = removedChange.old_value;
                         }
                         break;
                     case "position_point_radius":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.position_point_radius = removedChange.old_value;
                         }
                         break;
                     case "show_origin_point":
-                        if (typeof removedChange.old_value ===  "boolean") {
+                        if (typeof removedChange.old_value === "boolean") {
                             item.show_origin_point = removedChange.old_value;
                         }
                         break;
                     case "origin_point_color":
-                        if (typeof removedChange.old_value ===  "string") {
+                        if (typeof removedChange.old_value === "string") {
                             item.origin_point_color = removedChange.old_value;
                         }
                         break;
                     case "origin_point_radius":
-                        if (typeof removedChange.old_value ===  "number") {
+                        if (typeof removedChange.old_value === "number") {
                             item.origin_point_radius = removedChange.old_value;
                         }
                         break;
@@ -948,92 +950,92 @@ class AppState {
                         }
                         break;
                     case "disabled_all_debug_options":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             pageState.disableAllDebugOptions = redoneChange.new_value;
                         }
                         break;
                     case "hide_all_elements":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             pageState.hideAllElements = redoneChange.new_value;
                         }
                         break;
                     case "hide_all_groups":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             pageState.hideAllGroups = redoneChange.new_value;
                         }
                         break;
                     case "offsets.position.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.offsets.position.x = redoneChange.new_value;
                         }
                         break;
                     case "offsets.position.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.offsets.position.y = redoneChange.new_value;
                         }
                         break;
                     case "offsets.rotation":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.offsets.rotation = redoneChange.new_value;
                         }
                         break;
                     case "offsets.rotation_two":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.offsets.rotation_two = redoneChange.new_value;
                         }
                         break;
                     case "offsets.scale.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.offsets.scale.x = redoneChange.new_value;
                         }
                         break;
                     case "offsets.scale.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.offsets.scale.y = redoneChange.new_value;
                         }
                         break;
                     case "position.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.transforms.position.x = redoneChange.new_value;
                         }
                         break;
                     case "position.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.transforms.position.y = redoneChange.new_value;
                         }
                         break;
                     case "position_point_color":
-                        if (typeof redoneChange.new_value ===  "string") {
+                        if (typeof redoneChange.new_value === "string") {
                             pageState.loadedRig.position_point_color = redoneChange.new_value;
                         }
                         break;
                     case "position_point_radius":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.position_point_radius = redoneChange.new_value;
                         }
                         break;
                     case "rotation":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.transforms.rotation = redoneChange.new_value;
                         }
                         break;
                     case "rotation_two":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.transforms.rotation_two = redoneChange.new_value;
                         }
                         break;
                     case "scale.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.transforms.scale.x = redoneChange.new_value;
                         }
                         break;
                     case "scale.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             pageState.loadedRig.transforms.scale.y = redoneChange.new_value;
                         }
                         break;
                     case "show_position_point":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             pageState.loadedRig.show_position_point = redoneChange.new_value;
                         }
                         break;
@@ -1047,62 +1049,62 @@ class AppState {
                 }
                 switch (redoneChange.changed_property) {
                     case "offsets.position.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.position.x = redoneChange.new_value;
                         }
                         break;
                     case "offsets.position.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.position.y = redoneChange.new_value;
                         }
                         break;
                     case "offsets.rotation":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.rotation = redoneChange.new_value;
                         }
                         break;
                     case "offsets.rotation_two":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.rotation_two = redoneChange.new_value;
                         }
                         break;
                     case "offsets.scale.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.scale.x = redoneChange.new_value;
                         }
                         break;
                     case "offsets.scale.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.scale.y = redoneChange.new_value;
                         }
                         break;
                     case "position.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.position.x = redoneChange.new_value;
                         }
                         break;
                     case "position.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.position.y = redoneChange.new_value;
                         }
                         break;
                     case "rotation":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.rotation = redoneChange.new_value;
                         }
                         break;
                     case "rotation_two":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.rotation_two = redoneChange.new_value;
                         }
                         break;
                     case "scale.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.scale.x = redoneChange.new_value;
                         }
                         break;
                     case "scale.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.scale.y = redoneChange.new_value;
                         }
                         break;
@@ -1112,32 +1114,32 @@ class AppState {
                         }
                         break;
                     case "show_position_point":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             item.show_position_point = redoneChange.new_value;
                         }
                         break;
                     case "position_point_color":
-                        if (typeof redoneChange.new_value ===  "string") {
+                        if (typeof redoneChange.new_value === "string") {
                             item.position_point_color = redoneChange.new_value;
                         }
                         break;
                     case "position_point_radius":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.position_point_radius = redoneChange.new_value;
                         }
                         break;
                     case "show_origin_point":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             item.show_origin_point = redoneChange.new_value;
                         }
                         break;
                     case "origin_point_color":
-                        if (typeof redoneChange.new_value ===  "string") {
+                        if (typeof redoneChange.new_value === "string") {
                             item.origin_point_color = redoneChange.new_value;
                         }
                         break;
                     case "origin_point_radius":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.origin_point_radius = redoneChange.new_value;
                         }
                         break;
@@ -1151,62 +1153,62 @@ class AppState {
                 }
                 switch (redoneChange.changed_property) {
                     case "offsets.position.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.position.x = redoneChange.new_value;
                         }
                         break;
                     case "offsets.position.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.position.y = redoneChange.new_value;
                         }
                         break;
                     case "offsets.rotation":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.rotation = redoneChange.new_value;
                         }
                         break;
                     case "offsets.rotation_two":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.rotation_two = redoneChange.new_value;
                         }
                         break;
                     case "offsets.scale.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.scale.x = redoneChange.new_value;
                         }
                         break;
                     case "offsets.scale.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.offsets.scale.y = redoneChange.new_value;
                         }
                         break;
                     case "position.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.position.x = redoneChange.new_value;
                         }
                         break;
                     case "position.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.position.y = redoneChange.new_value;
                         }
                         break;
                     case "rotation":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.rotation = redoneChange.new_value;
                         }
                         break;
                     case "rotation_two":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.rotation_two = redoneChange.new_value;
                         }
                         break;
                     case "scale.x":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.scale.x = redoneChange.new_value;
                         }
                         break;
                     case "scale.y":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.transforms.scale.y = redoneChange.new_value;
                         }
                         break;
@@ -1216,32 +1218,32 @@ class AppState {
                         }
                         break;
                     case "show_position_point":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             item.show_position_point = redoneChange.new_value;
                         }
                         break;
                     case "position_point_color":
-                        if (typeof redoneChange.new_value ===  "string") {
+                        if (typeof redoneChange.new_value === "string") {
                             item.position_point_color = redoneChange.new_value;
                         }
                         break;
                     case "position_point_radius":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.position_point_radius = redoneChange.new_value;
                         }
                         break;
                     case "show_origin_point":
-                        if (typeof redoneChange.new_value ===  "boolean") {
+                        if (typeof redoneChange.new_value === "boolean") {
                             item.show_origin_point = redoneChange.new_value;
                         }
                         break;
                     case "origin_point_color":
-                        if (typeof redoneChange.new_value ===  "string") {
+                        if (typeof redoneChange.new_value === "string") {
                             item.origin_point_color = redoneChange.new_value;
                         }
                         break;
                     case "origin_point_radius":
-                        if (typeof redoneChange.new_value ===  "number") {
+                        if (typeof redoneChange.new_value === "number") {
                             item.origin_point_radius = redoneChange.new_value;
                         }
                         break;

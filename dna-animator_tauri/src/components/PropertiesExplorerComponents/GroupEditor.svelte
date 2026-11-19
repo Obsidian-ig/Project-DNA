@@ -1,6 +1,6 @@
 <script lang="ts">
 	import trashIcon from '$lib/assets/trash-icon-white.png';
-	import type { RigGroup } from '../../DNARig';
+	import { CreateDefaultRigGroup, type RigGroup } from '../../DNARig';
 
 	let { value = $bindable() }: { value: RigGroup[] } = $props();
 </script>
@@ -35,38 +35,11 @@
 					}
 				}
 			});
-			value.push({
-				id: ('Group ' + numberToUse.toString()),
-				visible: true,
-				offsets: {
-					position: {
-						x: 0,
-						y: 0
-					},
-					rotation: 0,
-					scale: {
-						x: 1,
-						y: 1
-					},
-					rotation_two: 0,
-					transform_origin: {
-						x: 0,
-						y: 0
-					}
-				},
-				transforms: {
-					position: {
-						x: 0,
-						y: 0
-					},
-					rotation: 0,
-					scale: {
-						x: 1,
-						y: 1
-					},
-					rotation_two: 0
-				}
-			});
+			value.push(
+				CreateDefaultRigGroup(numberToUse, {
+					id: 'Group ' + numberToUse.toString()
+				})
+			);
 		}}>+</button
 	>
 </div>

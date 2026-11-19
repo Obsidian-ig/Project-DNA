@@ -732,7 +732,7 @@ export const createDefaultRigObject = (overrides: Partial<RigObject> = {}): RigO
 };
 
 
-export const NodeTypes = {
+export const NodeType = {
     Root: 'Root',
     Group: 'Group',
     Element: 'Element',
@@ -741,6 +741,7 @@ export const NodeTypes = {
     PathPoint: 'PathPoint',
     None: 'None'
 } as const;
+export type NodeType = (typeof NodeType)[keyof typeof NodeType];
 
 export const SelectedNodeType = {
     Root: 'Root',
@@ -770,9 +771,40 @@ export type SelectedNode = {
     node_index: number; //control point index
 };
 
+export type PathPointNode = {
+    parent_node_guid: string;
+    node_type: "PathPoint";
+    node_parent_index: number;
+    node_index: number;
+};
+
+export type NodeFrameDetails = SelectedNode | PathPointNode;
+
+export function AreNodeFrameDetailsEqual(a: NodeFrameDetails, b: NodeFrameDetails): boolean {
+    if (a.node_type !== b.node_type) return false;
+    switch (a.node_type) {
+        case "Root":
+            return true;
+        case "Group":
+        case "Element":
+            return b.node_type === a.node_type && a.node_guid === b.node_guid;
+        case "Point":
+            return b.node_type === a.node_type &&
+                a.parent_node_guid === b.parent_node_guid &&
+                a.node_index === b.node_index;
+        case "ControlPoint":
+        case "PathPoint":
+            return b.node_type === a.node_type &&
+                a.parent_node_guid === b.parent_node_guid &&
+                a.node_parent_index === b.node_parent_index &&
+                a.node_index === b.node_index;
+        default:
+            return false;
+    }
+}
+
 export interface NodeFrame {
-    nodeType: SelectedNodeType;
-    nodeId: string;
+    node_deets: NodeFrameDetails;
     physicalPosition: RigVector2;
     physicalTransformOrigin: RigVector2;
     worldX: RigVector2;

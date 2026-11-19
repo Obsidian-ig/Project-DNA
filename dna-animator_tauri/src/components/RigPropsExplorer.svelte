@@ -1,17 +1,15 @@
 <script lang="ts">
 	import { appState, type Change } from '../AppState.svelte';
 	import {
+		AreNodeFrameDetailsEqual,
 		SelectedNodeType,
 		RigPointInterpolationTypeEnum,
 		RigLayeringOrderNodeType,
 
 		RigPointInterpolationType,
 
-		GetNameIdForElementPoint,
-
-		RigObjectParameters
-
-
+		RigObjectParameters,
+		type SelectedNode
 
 	} from '../DNARig';
 	import GroupEditor from './PropertiesExplorerComponents/GroupEditor.svelte';
@@ -35,29 +33,18 @@
 	let versionErrors: string[] = $state([]);
 	let structureErrors: string[] = $state([]);
 
+	function sameSelectedNode(a: SelectedNode | null | undefined, b: SelectedNode | null | undefined) {
+		return !!a && !!b && AreNodeFrameDetailsEqual(a, b);
+	}
+
 	$effect(() => {
-		nodeExpanded =
-			expandedNodes?.find(
-				(n) =>
-					n.type === selectedNode?.type &&
-					n.name === selectedNode?.name &&
-					n.index === selectedNode?.index
-			) != null;
+		nodeExpanded = expandedNodes?.some((n) => sameSelectedNode(n, selectedNode)) ?? false;
 	});
 	$effect(() => {
-		let expandedNodeExists = expandedNodes?.find(
-			(n) =>
-				n.type === selectedNode?.type &&
-				n.name === selectedNode?.name &&
-				n.index === selectedNode?.index
-		);
+		let expandedNodeExists = expandedNodes?.some((n) => sameSelectedNode(n, selectedNode));
 		if (!nodeExpanded && expandedNodeExists) {
 			expandedNodes?.slice().forEach((n, index) => {
-				if (
-					n.type === selectedNode?.type &&
-					n.name === selectedNode?.name &&
-					n.index === selectedNode?.index
-				) {
+				if (sameSelectedNode(n, selectedNode)) {
 					expandedNodes?.splice(index, 1);
 				}
 			});
@@ -73,7 +60,7 @@
 </div>
 <div class="props-container">
 	{#if pageState && rigObject}
-		{#if selectedNode?.type === SelectedNodeType.Root}
+		{#if selectedNode?.node_type === SelectedNodeType.Root}
 			<!--Root Node-->
 			<Text
 				label="Rig Name"
@@ -85,12 +72,6 @@
 						return;
 					}
 					if (nameErrors.includes('Rig Name Cannot Be Empty!')) nameErrors.pop();
-					let expandedRootNode = pageState.expandedNodes?.find(
-						(n) => n.type === SelectedNodeType.Root
-					);
-					let rootNodeFrame = pageState.nodeFrames.find(n => n.nodeId === rigObject.name && n.nodeType === SelectedNodeType.Root);
-					if (expandedRootNode) expandedRootNode.name = value;
-					if (rootNodeFrame) rootNodeFrame.nodeId = value;
 					let change: Change = {
 						node_id: rigObject.name,
 						node_type: SelectedNodeType.Root,
@@ -159,10 +140,10 @@
 			<Section label="Rig State Enum">
 				<EnumEditor value={rigObject.state_enum} />
 			</Section>
-		{:else if selectedNode?.type === SelectedNodeType.Group}
+		{:else if selectedNode?.node_type === SelectedNodeType.Group}
 			{let currentGroup = $derived(
-				selectedNode && selectedNode.index !== undefined
-					? rigObject.groups[selectedNode.index]
+				selectedNode && selectedNode.node_type === SelectedNodeType.Group
+					? rigObject.groups.find((group) => group.guid === selectedNode.node_guid)
 					: null
 			)}
 			{#if currentGroup}
@@ -194,10 +175,6 @@
 								nameErrors.findIndex((e) => e === nameAlreadyInUseErrorText),
 								1
 							);
-						let expandedNode = pageState.expandedNodes?.find(
-							(n) => n.name === currentGroup.id && n.type === SelectedNodeType.Group
-						);
-						if (expandedNode) expandedNode.name = value;
 						let layerNode = rigObject.layering_order.find(
 							(n) => n.id === currentGroup.id && n.type === RigLayeringOrderNodeType.Group
 						);
@@ -205,9 +182,6 @@
 						rigObject.elements.forEach((element) => {
 							if (element.group_id === currentGroup.id) element.group_id = value;
 						});
-						let nodeFrame = pageState.nodeFrames.find(n => n.nodeId === currentGroup.id && n.nodeType === SelectedNodeType.Group);
-						if (nodeFrame) nodeFrame.nodeId = value;
-						selectedNode.name = value;
 						currentGroup.id = value;
 					}}
 					currentErrors={nameErrors}
@@ -241,10 +215,12 @@
 				</Section>
 				{/if}
 			{/if}
-		{:else if selectedNode?.type === SelectedNodeType.Element}
+		{:else if selectedNode?.node_type === SelectedNodeType.Element}
 			<!--Element/Shape Node-->
 			{let currentElement = $derived(
-				selectedNode ? rigObject.elements.find((e) => e.name === selectedNode.name) : null
+				selectedNode && selectedNode.node_type === SelectedNodeType.Element
+					? rigObject.elements.find((element) => element.guid === selectedNode.node_guid)
+					: null
 			)}
 			{#if currentElement}
 				<Text
@@ -273,30 +249,11 @@
 								nameErrors.findIndex((e) => e === nameAlreadyInUseErrorText),
 								1
 							);
-						let expandedNode = pageState.expandedNodes?.find(
-							(n) => n.name === currentElement.name && n.type === SelectedNodeType.Element
-						);
-						if (expandedNode) expandedNode.name = value;
 						let layerNode = rigObject.layering_order.find(
 							(n) => n.id === currentElement.name && n.type === RigLayeringOrderNodeType.Element
 						);
 						if (layerNode) layerNode.id = value;
-						//let nodeFrame = pageState.nodeFrames.find(n => n.nodeId === currentElement.name && n.nodeType === SelectedNodeType.Element);
-						//if (nodeFrame) nodeFrame.nodeId = value
-						pageState.nodeFrames.forEach((nf, nfIndex) => {
-							if (nf.nodeId.includes(currentElement.name)) {
-								//point of this element.
-								let splitId = nf.nodeId.split("_PIndex_");
-								if (splitId.length > 1) {
-									splitId[0] = value;
-									nf.nodeId = splitId.join("_PIndex_");
-								} else {
-									nf.nodeId = value;
-								}
-							}
-						});
 						currentElement.name = value;
-						selectedNode.name = value;
 					}}
 					currentErrors={nameErrors}
 				/>
@@ -343,11 +300,12 @@
 				<Color label="Stroke Color" bind:value={currentElement.stroke_color} />
 				<Number label="Stroke Width" bind:value={currentElement.stroke_width} />
 			{/if}
-		{:else if selectedNode?.type === SelectedNodeType.Point}
+		{:else if selectedNode?.node_type === SelectedNodeType.Point}
 			<!--Point Node-->
 			{let currentPoint = $derived(
-				selectedNode && selectedNode.index !== undefined
-					? rigObject.elements.find((e) => e.name === selectedNode.name.split("_PIndex_")[0])?.points[selectedNode.index]
+				selectedNode && selectedNode.node_type === SelectedNodeType.Point
+					? rigObject.elements.find((element) => element.guid === selectedNode.parent_node_guid)
+							?.points[selectedNode.node_index]
 					: null
 			)}
 			{#if currentPoint}
@@ -375,14 +333,11 @@
 				<Color label="Control Points Color" bind:value={currentPoint.control_point_color} />
 				<Number label="Control Points Radius" bind:value={currentPoint.control_point_radius} />
 			{/if}
-		{:else if selectedNode?.type === SelectedNodeType.ControlPoint}
-			{let splitName = $derived(selectedNode.name.split('_PIndex_'))}
-			{let elementName = $derived(splitName[0])}
+		{:else if selectedNode?.node_type === SelectedNodeType.ControlPoint}
 			{let currentControl = $derived(
-				selectedNode && selectedNode.index !== undefined
-					? (rigObject.elements.find((e) => e.name === elementName)?.points?.[
-							parseInt(splitName[1], 10)
-						]?.controls?.[selectedNode.index] ?? null)
+				selectedNode && selectedNode.node_type === SelectedNodeType.ControlPoint
+					? (rigObject.elements.find((element) => element.guid === selectedNode.parent_node_guid)
+							?.points?.[selectedNode.node_parent_index]?.controls?.[selectedNode.node_index] ?? null)
 					: null
 			)}
 			{#if currentControl}

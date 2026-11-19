@@ -1,7 +1,7 @@
 <script lang="ts">
-	import downArrowIcon from '$lib/assets/down-arrow-icon-white.png';
-	import * as DNARig from '../DNARig';
-	import { appState } from '../AppState.svelte';
+	import downArrowIcon from "$lib/assets/down-arrow-icon-white.png";
+	import * as DNARig from "../DNARig";
+	import { appState } from "../AppState.svelte";
 
 	interface ContextMenuOptions {
 		options: {
@@ -17,12 +17,14 @@
 	}
 
 	interface DraggedElement {
-		type: 'element' | 'group';
+		type: "element" | "group";
 		id: string;
 	}
 
-	let {pageId}:{pageId: string} = $props();
-	let pageState = $derived(appState.pageStates.find(ps => ps.id === pageId));
+	let { pageId }: { pageId: string } = $props();
+	let pageState = $derived(
+		appState.pageStates.find((ps) => ps.id === pageId),
+	);
 	let rigObject = $derived(pageState?.loadedRig);
 	let selectedNode = $derived(pageState?.selectedNode);
 	let showContextMenu = $state(false);
@@ -35,24 +37,28 @@
 		if (!rigObject) return;
 		for (const group of rigObject.groups) {
 			let existsInLayeringOrder = rigObject.layering_order.find(
-				(n) => n.type === DNARig.RigLayeringOrderNodeType.Group && n.id === group.id
+				(n) =>
+					n.type === DNARig.RigLayeringOrderNodeType.Group &&
+					n.id === group.id,
 			);
 			if (!existsInLayeringOrder) {
 				rigObject.layering_order.push({
 					type: DNARig.RigLayeringOrderNodeType.Group,
-					id: group.id
+					id: group.id,
 				});
 			}
 		}
 		for (const element of rigObject.elements) {
 			if (element.group_id) continue;
 			let existsInLayeringOrder = rigObject.layering_order.find(
-				(n) => n.type === DNARig.RigLayeringOrderNodeType.Element && n.id === element.name
+				(n) =>
+					n.type === DNARig.RigLayeringOrderNodeType.Element &&
+					n.id === element.name,
 			);
 			if (!existsInLayeringOrder) {
 				rigObject.layering_order.push({
 					type: DNARig.RigLayeringOrderNodeType.Element,
-					id: element.name
+					id: element.name,
 				});
 			}
 		}
@@ -65,12 +71,14 @@
 		for (const item of rig.layering_order) {
 			if (item.type === DNARig.RigLayeringOrderNodeType.Group) {
 				if (!rig.groups.some((g) => g.id === item.id)) continue;
-				const elements = rig.elements.filter((e) => e.group_id === item.id);
+				const elements = rig.elements.filter(
+					(e) => e.group_id === item.id,
+				);
 				elements.forEach((e) => placed.add(e.name));
 				nodes.push({
 					type: item.type,
 					id: item.id,
-					elements: elements
+					elements: elements,
 				});
 			} else {
 				const element = rig.elements.find((e) => e.name === item.id);
@@ -79,7 +87,7 @@
 				nodes.push({
 					type: item.type,
 					id: item.id,
-					elements: [element]
+					elements: [element],
 				});
 			}
 		}
@@ -89,7 +97,7 @@
 			nodes.push({
 				type: DNARig.RigLayeringOrderNodeType.Element,
 				id: element.name,
-				elements: [element]
+				elements: [element],
 			});
 		}
 		return nodes;
@@ -102,17 +110,23 @@
 
 	function SaveLayerOrder(nodes: RigTreeNode[]) {
 		if (!rigObject) return;
-		const updatedLayeringOrder: { type: DNARig.RigLayeringOrderNodeType; id: string }[] = [];
+		const updatedLayeringOrder: {
+			type: DNARig.RigLayeringOrderNodeType;
+			id: string;
+		}[] = [];
 		const elements: DNARig.RigElement[] = [];
 		for (const node of nodes) {
 			if (!node) continue;
 			updatedLayeringOrder.push({
 				type: node.type,
-				id: node.id
+				id: node.id,
 			});
 			for (const element of node.elements) {
 				if (!element) continue;
-				element.group_id = node.type === DNARig.RigLayeringOrderNodeType.Group ? node.id : '';
+				element.group_id =
+					node.type === DNARig.RigLayeringOrderNodeType.Group
+						? node.id
+						: "";
 				elements.push(element);
 			}
 		}
@@ -123,16 +137,20 @@
 	const initSortableList = (e: any) => {
 		e.preventDefault();
 		if (!rigObject || !rigTreeNodes || !dragged) return;
-		const draggingItem: HTMLElement = document.getElementById(dragged.id) as HTMLElement;
-		let isGroup = dragged.type === 'group';
+		const draggingItem: HTMLElement = document.getElementById(
+			dragged.id,
+		) as HTMLElement;
+		let isGroup = dragged.type === "group";
 		//console.log(draggingItem);
 		let siblings = isGroup
-			? ([...document.querySelectorAll('.group-node:not(.dragging)')] as HTMLElement[])
-			: draggingItem.classList.contains('element-node')
+			? ([
+					...document.querySelectorAll(".group-node:not(.dragging)"),
+				] as HTMLElement[])
+			: draggingItem.classList.contains("element-node")
 				? ([
 						...document.querySelectorAll(
-							'.element-node:not(.dragging), .group-node:not(.dragging), .group-divider-node'
-						)
+							".element-node:not(.dragging), .group-node:not(.dragging), .group-divider-node",
+						),
 					] as HTMLElement[])
 				: [];
 		if (siblings.length <= 0) return;
@@ -145,7 +163,9 @@
 		let draggedIndex: number = -1;
 		if (isGroup)
 			draggedIndex = rigTreeNodes.findIndex(
-				(n) => n?.id === draggingItem.id && n.type === DNARig.RigLayeringOrderNodeType.Group
+				(n) =>
+					n?.id === draggingItem.id &&
+					n.type === DNARig.RigLayeringOrderNodeType.Group,
 			);
 
 		/*THIS HANDLES THE ELEMENTS*/
@@ -153,57 +173,78 @@
 			let updatedTreeNodes = [...rigTreeNodes];
 			let elementGroup = updatedTreeNodes.find(
 				(n) =>
-					n?.type === DNARig.RigLayeringOrderNodeType.Group && n.id === draggingItem.dataset.group
+					n?.type === DNARig.RigLayeringOrderNodeType.Group &&
+					n.id === draggingItem.dataset.group,
 			);
 			let elementIndex = elementGroup
-				? elementGroup.elements.findIndex((e) => e?.name === draggingItem.id)
+				? elementGroup.elements.findIndex(
+						(e) => e?.name === draggingItem.id,
+					)
 				: updatedTreeNodes.findIndex(
-						(n) => n?.type === DNARig.RigLayeringOrderNodeType.Element && n.id === draggingItem.id
+						(n) =>
+							n?.type ===
+								DNARig.RigLayeringOrderNodeType.Element &&
+							n.id === draggingItem.id,
 					);
 
 			if (!nextTreeNode) {
 				//done?
 				//element should be made an orphan and put at the bottom of the layering order
 				if (elementGroup) {
-					let element = elementGroup.elements.splice(elementIndex, 1)[0];
+					let element = elementGroup.elements.splice(
+						elementIndex,
+						1,
+					)[0];
 					if (!element) {
 						console.error(
-							'Failed to retrieve element from its specified group! ' + elementGroup.id
+							"Failed to retrieve element from its specified group! " +
+								elementGroup.id,
 						);
 						return;
 					}
 					let newElementTreeNode: RigTreeNode = {
 						type: DNARig.RigLayeringOrderNodeType.Element,
 						id: element.name,
-						elements: [element]
+						elements: [element],
 					};
 					updatedTreeNodes.push(newElementTreeNode);
-					draggingItem.dataset.group = '';
-					element.group_id = '';
+					draggingItem.dataset.group = "";
+					element.group_id = "";
 					console.log(element.group_id);
 				} else {
 					//the element is not in a group and should be moved to the bottom of the rig tree nodes array
 					if (elementIndex === updatedTreeNodes.length - 1) return; //element is already at the bottom of the array
-					let elementNode = updatedTreeNodes.splice(elementIndex, 1)[0];
+					let elementNode = updatedTreeNodes.splice(
+						elementIndex,
+						1,
+					)[0];
 					if (elementNode) updatedTreeNodes.push(elementNode);
-					draggingItem.dataset.group = '';
-					if (elementNode?.elements[0]?.group_id) elementNode!.elements[0]!.group_id = '';
+					draggingItem.dataset.group = "";
+					if (elementNode?.elements[0]?.group_id)
+						elementNode!.elements[0]!.group_id = "";
 					if (!elementNode)
-						console.error('Unable to find element orphan node in updatedTreeNodes!');
+						console.error(
+							"Unable to find element orphan node in updatedTreeNodes!",
+						);
 				}
 				return updatedTreeNodes;
 			}
-			if (nextTreeNode?.classList.contains('group-divider-node')) {
+			if (nextTreeNode?.classList.contains("group-divider-node")) {
 				//done?
 				//go into the group above the divider at the bottom
 				let group_id = nextTreeNode.dataset.group;
 				let group = updatedTreeNodes.find(
-					(n) => n?.type === DNARig.RigLayeringOrderNodeType.Group && n.id === group_id
+					(n) =>
+						n?.type === DNARig.RigLayeringOrderNodeType.Group &&
+						n.id === group_id,
 				);
 				//find where the element is actually located (orphan or in a group node)
 				if (elementGroup) {
 					//element is in a group
-					let element = elementGroup.elements.splice(elementIndex, 1)[0];
+					let element = elementGroup.elements.splice(
+						elementIndex,
+						1,
+					)[0];
 					if (element) {
 						group?.elements.push(element);
 						draggingItem.dataset.group = group?.id;
@@ -211,9 +252,12 @@
 					}
 				} else {
 					//element is not a group and needs to be unorphaned
-					let element = updatedTreeNodes.splice(elementIndex, 1)[0]?.elements[0];
+					let element = updatedTreeNodes.splice(elementIndex, 1)[0]
+						?.elements[0];
 					if (!element) {
-						console.error('Failed To Find Orphaned Element in updatedTreeNodes!');
+						console.error(
+							"Failed To Find Orphaned Element in updatedTreeNodes!",
+						);
 						return;
 					}
 					group?.elements.push(element);
@@ -222,104 +266,153 @@
 				}
 				return updatedTreeNodes;
 			}
-			if (nextTreeNode?.classList.contains('group-node')) {
+			if (nextTreeNode?.classList.contains("group-node")) {
 				//done?
 				if (elementGroup) {
-					let element = elementGroup.elements.splice(elementIndex, 1)[0];
+					let element = elementGroup.elements.splice(
+						elementIndex,
+						1,
+					)[0];
 					if (!element) {
-						console.error('Failed to retrieve element from its specified group! : group-node');
+						console.error(
+							"Failed to retrieve element from its specified group! : group-node",
+						);
 						return;
 					}
 					let newElementTreeNode: RigTreeNode = {
 						type: DNARig.RigLayeringOrderNodeType.Element,
 						id: element.name,
-						elements: [element]
+						elements: [element],
 					};
 					updatedTreeNodes.splice(
 						updatedTreeNodes.findIndex(
-							(n) => n?.type === DNARig.RigLayeringOrderNodeType.Group && n.id === nextTreeNode.id
+							(n) =>
+								n?.type ===
+									DNARig.RigLayeringOrderNodeType.Group &&
+								n.id === nextTreeNode.id,
 						),
 						0,
-						newElementTreeNode
+						newElementTreeNode,
 					);
-					draggingItem.dataset.group = '';
-					element.group_id = '';
+					draggingItem.dataset.group = "";
+					element.group_id = "";
 				} else {
 					if (elementIndex === updatedTreeNodes.length - 1) return; //element is already at the bottom of the array
-					let elementNode = updatedTreeNodes.splice(elementIndex, 1)[0];
+					let elementNode = updatedTreeNodes.splice(
+						elementIndex,
+						1,
+					)[0];
 					if (elementNode) {
 						updatedTreeNodes.splice(
 							updatedTreeNodes.findIndex(
-								(n) => n?.type === DNARig.RigLayeringOrderNodeType.Group && n.id === nextTreeNode.id
+								(n) =>
+									n?.type ===
+										DNARig.RigLayeringOrderNodeType.Group &&
+									n.id === nextTreeNode.id,
 							),
 							0,
-							elementNode
+							elementNode,
 						);
-						draggingItem.dataset.group = '';
-						elementNode.elements[0]!.group_id = ''; //idc, im using the !
+						draggingItem.dataset.group = "";
+						elementNode.elements[0]!.group_id = ""; //idc, im using the !
 					}
 
-					if (!elementNode) console.error('Unable to find element orphan node in rigTreeNodes!');
+					if (!elementNode)
+						console.error(
+							"Unable to find element orphan node in rigTreeNodes!",
+						);
 				}
 				return updatedTreeNodes;
 			}
-			if (nextTreeNode?.classList.contains('element-node')) {
+			if (nextTreeNode?.classList.contains("element-node")) {
 				//done?
 				//could be an orphaned element or it could be an element in a group
 				let nextTreeNodeGroup = updatedTreeNodes.find(
 					(n) =>
-						n?.type === DNARig.RigLayeringOrderNodeType.Group && n.id === nextTreeNode.dataset.group
+						n?.type === DNARig.RigLayeringOrderNodeType.Group &&
+						n.id === nextTreeNode.dataset.group,
 				);
 				let nextTreeNodeIndex = nextTreeNodeGroup
-					? nextTreeNodeGroup.elements.findIndex((e) => e?.name === nextTreeNode.id)
+					? nextTreeNodeGroup.elements.findIndex(
+							(e) => e?.name === nextTreeNode.id,
+						)
 					: updatedTreeNodes.findIndex(
-							(n) => n?.type === DNARig.RigLayeringOrderNodeType.Element && n.id === nextTreeNode.id
+							(n) =>
+								n?.type ===
+									DNARig.RigLayeringOrderNodeType.Element &&
+								n.id === nextTreeNode.id,
 						);
 
 				if (elementGroup) {
-					let element = elementGroup.elements.splice(elementIndex, 1)[0];
+					let element = elementGroup.elements.splice(
+						elementIndex,
+						1,
+					)[0];
 					if (!element) {
-						console.error('Unable to get element from element group! : element-node');
+						console.error(
+							"Unable to get element from element group! : element-node",
+						);
 						return;
 					}
 					if (nextTreeNodeGroup) {
-						if (elementGroup.id === nextTreeNodeGroup.id && elementIndex < nextTreeNodeIndex) {
+						if (
+							elementGroup.id === nextTreeNodeGroup.id &&
+							elementIndex < nextTreeNodeIndex
+						) {
 							nextTreeNodeIndex--;
 						}
-						nextTreeNodeGroup.elements.splice(nextTreeNodeIndex, 0, element);
+						nextTreeNodeGroup.elements.splice(
+							nextTreeNodeIndex,
+							0,
+							element,
+						);
 						draggingItem.dataset.group = nextTreeNodeGroup.id;
 					} else {
 						let newElementTreeNode: RigTreeNode = {
 							type: DNARig.RigLayeringOrderNodeType.Element,
 							id: element.name,
-							elements: [element]
+							elements: [element],
 						};
-						updatedTreeNodes.splice(nextTreeNodeIndex, 0, newElementTreeNode);
-						draggingItem.dataset.group = '';
+						updatedTreeNodes.splice(
+							nextTreeNodeIndex,
+							0,
+							newElementTreeNode,
+						);
+						draggingItem.dataset.group = "";
 					}
 				} else {
 					let element = updatedTreeNodes.splice(elementIndex, 1)[0];
 					if (!element) {
-						console.error('Unable to get element from element group! : element-node 2');
+						console.error(
+							"Unable to get element from element group! : element-node 2",
+						);
 						return;
 					}
 					if (!element.elements || !element.elements[0]) {
 						console.error(
-							'Failed to get element from element node in updatedTreeNodes! : element-node 2'
+							"Failed to get element from element node in updatedTreeNodes! : element-node 2",
 						);
 						return;
 					}
 					if (nextTreeNodeGroup) {
-						nextTreeNodeGroup.elements.splice(nextTreeNodeIndex, 0, element.elements[0]);
+						nextTreeNodeGroup.elements.splice(
+							nextTreeNodeIndex,
+							0,
+							element.elements[0],
+						);
 						draggingItem.dataset.group = nextTreeNodeGroup.id;
 					} else {
 						let newElementTreeNode: RigTreeNode = {
 							type: DNARig.RigLayeringOrderNodeType.Element,
 							id: element.elements[0]!.name,
-							elements: [element.elements[0]]
+							elements: [element.elements[0]],
 						};
-						updatedTreeNodes.splice(nextTreeNodeIndex, 0, newElementTreeNode);
-						draggingItem.dataset.group = '';
+						updatedTreeNodes.splice(
+							nextTreeNodeIndex,
+							0,
+							newElementTreeNode,
+						);
+						draggingItem.dataset.group = "";
 					}
 				}
 				return updatedTreeNodes;
@@ -336,7 +429,7 @@
 				n.type ===
 					(isGroup
 						? DNARig.RigLayeringOrderNodeType.Group
-						: DNARig.RigLayeringOrderNodeType.Element)
+						: DNARig.RigLayeringOrderNodeType.Element),
 		);
 		if (draggedRigObjectIndex === -1) return;
 
@@ -345,12 +438,16 @@
 		if (!nextTreeNode) {
 			targetIndex = rigTreeNodes.length;
 		} else {
-			let nextNodeIndex = nextTreeNode.classList.contains('group-node')
+			let nextNodeIndex = nextTreeNode.classList.contains("group-node")
 				? rigTreeNodes.findIndex(
-						(n) => n?.id === nextTreeNode.id && n.type === DNARig.RigLayeringOrderNodeType.Group
+						(n) =>
+							n?.id === nextTreeNode.id &&
+							n.type === DNARig.RigLayeringOrderNodeType.Group,
 					)
 				: rigTreeNodes.findIndex(
-						(n) => n?.id === nextTreeNode.id && n.type === DNARig.RigLayeringOrderNodeType.Element
+						(n) =>
+							n?.id === nextTreeNode.id &&
+							n.type === DNARig.RigLayeringOrderNodeType.Element,
 					);
 			if (nextNodeIndex === -1) {
 				targetIndex = draggedRigObjectIndex;
@@ -369,61 +466,72 @@
 		let draggedItem = updatedTreeNodes.splice(draggedRigObjectIndex, 1)[0];
 		if (!draggedItem) return;
 		console.log(targetIndex);
-		const finalInsertIndex = draggedRigObjectIndex < targetIndex ? targetIndex - 1 : targetIndex;
+		const finalInsertIndex =
+			draggedRigObjectIndex < targetIndex ? targetIndex - 1 : targetIndex;
 		console.log(finalInsertIndex);
 		updatedTreeNodes.splice(finalInsertIndex, 0, draggedItem);
 		return updatedTreeNodes;
 	};
 
 	$effect(() => {
-		const contextMenu = document.getElementById('rig-tree-context-menu');
-		document.addEventListener('contextmenu', (e: MouseEvent) => {
+		const contextMenu = document.getElementById("rig-tree-context-menu");
+		document.addEventListener("contextmenu", (e: MouseEvent) => {
 			if (!rigObject) return;
 			if (!(e.target instanceof HTMLElement)) {
 				showContextMenu = false;
 				return;
 			}
-			const target = e.target.closest('.context-target') as HTMLElement;
+			const target = e.target.closest(".context-target") as HTMLElement;
 			if (!target) {
 				showContextMenu = false;
 				return;
 			}
 
 			function CreateNewGroup() {
-				let newGroups = rigObject?.groups.filter((g) => g.id.includes('New_Group_'));
+				let newGroups = rigObject?.groups.filter((g) =>
+					g.id.includes("New_Group_"),
+				);
 				let numberToUse = 0;
 				let highestNumberUsed = -1;
 				newGroups?.forEach((group) => {
-					let groupNumber = Number.parseInt(group.id.split('_')[2]);
-					if (groupNumber > highestNumberUsed) highestNumberUsed = groupNumber;
+					let groupNumber = Number.parseInt(group.id.split("_")[2]);
+					if (groupNumber > highestNumberUsed)
+						highestNumberUsed = groupNumber;
 				});
 				if (highestNumberUsed >= 0) numberToUse = highestNumberUsed + 1;
-				let newGroup: DNARig.RigGroup = DNARig.CreateDefaultRigGroup(numberToUse);
+				let newGroup: DNARig.RigGroup =
+					DNARig.CreateDefaultRigGroup(numberToUse);
 
 				rigObject?.layering_order.push({
 					type: DNARig.RigLayeringOrderNodeType.Group,
-					id: newGroup.id
+					id: newGroup.id,
 				});
 				return newGroup;
 			}
 
 			function CreateNewElement(groupId: string) {
 				if (!rigObject) return;
-				let newElements = rigObject.elements.filter((el) => el.name.includes('New_Element_'));
+				let newElements = rigObject.elements.filter((el) =>
+					el.name.includes("New_Element_"),
+				);
 				let numberToUse = 0;
 				let highestNumberUsed = -1;
 				if (newElements && newElements.length > 0) {
 					newElements.forEach((element) => {
-						let elementNumber = Number.parseInt(element.name.split('_')[2]);
-						if (elementNumber > highestNumberUsed) highestNumberUsed = elementNumber;
+						let elementNumber = Number.parseInt(
+							element.name.split("_")[2],
+						);
+						if (elementNumber > highestNumberUsed)
+							highestNumberUsed = elementNumber;
 					});
 					numberToUse = highestNumberUsed + 1;
 				}
-				let newElement: DNARig.RigElement = DNARig.CreateDefaultRigElement(numberToUse, groupId);
+				let newElement: DNARig.RigElement =
+					DNARig.CreateDefaultRigElement(numberToUse, groupId);
 				if (!groupId) {
 					rigObject.layering_order.push({
 						type: DNARig.RigLayeringOrderNodeType.Element,
-						id: newElement.name
+						id: newElement.name,
 					});
 				}
 				return newElement;
@@ -431,361 +539,525 @@
 
 			function AddPointToElement(elementName: string) {
 				if (!rigObject) return;
-				let element = rigObject.elements.find((el) => el.name === elementName);
+				let element = rigObject.elements.find(
+					(el) => el.name === elementName,
+				);
 				if (!element) return;
 				element.points.push({
 					point: {
 						x: 0,
-						y: 0
+						y: 0,
 					},
-					interpolation_type: 'Linear',
+					interpolation_type: "Linear",
 					controls: [],
 					steps: 20,
 					show_control_points: false,
-					control_point_color: '#ed263a',
-					control_point_radius: 1.5
+					control_point_color: "#ed263a",
+					control_point_radius: 1.5,
 				});
 			}
 
-			if (target.classList.contains('root-node')) {
+			if (target.classList.contains("root-node")) {
 				currentContextMenuOptions = {
 					options: [
 						{
-							label: 'Create New Group',
+							label: "Create New Group",
 							action: () => {
 								let newGroup = CreateNewGroup();
 								rigObject?.groups.push(newGroup);
-							}
+							},
 						},
 						{
-							label: 'Create New Element',
+							label: "Create New Element",
 							action: () => {
-								let element = CreateNewElement('');
+								let element = CreateNewElement("");
 								if (!rigObject || !element) return;
 								rigObject.elements.push(element);
-							}
+							},
 						},
 						{
-							label: expandedNodes?.find((n) => n.type === DNARig.SelectedNodeType.Root)
-								? 'Collapse Node'
-								: 'Expand Node',
+							label: expandedNodes?.find(
+								(n) =>
+									n.node_type ===
+									DNARig.SelectedNodeType.Root,
+							)
+								? "Collapse Node"
+								: "Expand Node",
 							action: () => {
 								if (!rigObject) return;
-								let exists = expandedNodes?.find((n) => n.type === DNARig.SelectedNodeType.Root);
+								let exists = expandedNodes?.find(
+									(n) =>
+										n.node_type ===
+										DNARig.SelectedNodeType.Root,
+								);
 								if (exists) {
-									expandedNodes?.slice().forEach((n, index) => {
-										if (n.type === DNARig.SelectedNodeType.Root && n.name === rigObject?.name) {
-											expandedNodes?.splice(index, 1);
-										}
-									});
+									expandedNodes
+										?.slice()
+										.forEach((n, index) => {
+											if (
+												n.node_type ===
+												DNARig.SelectedNodeType.Root
+											) {
+												expandedNodes?.splice(index, 1);
+											}
+										});
 								}
 
 								if (!exists) {
 									expandedNodes?.push({
-										name: rigObject?.name,
-										type: DNARig.SelectedNodeType.Root,
-										index: 0
+										node_type: DNARig.SelectedNodeType.Root,
 									});
 								}
-							}
-						}
-					]
+							},
+						},
+					],
 				};
-			} else if (target.classList.contains('group-node')) {
+			} else if (target.classList.contains("group-node")) {
 				let group = rigObject.groups.find((g) => g.id === target.id);
 				if (!group || !rigObject) return;
 				currentContextMenuOptions = {
 					options: [
 						{
-							label: 'Add New Element',
+							label: "Add New Element",
 							action: () => {
 								if (!rigObject) return;
 								let newElement = CreateNewElement(group.id);
 								if (!newElement) return;
 								rigObject.elements.push(newElement);
-							}
+							},
 						},
 						{
 							label: expandedNodes?.find(
-								(n) => n.type === DNARig.SelectedNodeType.Group && n.name === group.id
+								(n) =>
+									n.node_type ===
+										DNARig.SelectedNodeType.Group &&
+									n.node_guid === group.guid,
 							)
-								? 'Collapse Node'
-								: 'Expand Node',
+								? "Collapse Node"
+								: "Expand Node",
 							action: () => {
 								let exists = expandedNodes?.find(
-									(n) => n.type === DNARig.SelectedNodeType.Group && n.name === group.id
+									(n) =>
+										n.node_type ===
+											DNARig.SelectedNodeType.Group &&
+										n.node_guid === group.guid,
 								);
 								if (exists) {
-									expandedNodes?.slice().forEach((n, index) => {
-										if (n.type === DNARig.SelectedNodeType.Group && n.name === group.id) {
-											expandedNodes?.splice(index, 1);
-										}
-									});
+									expandedNodes
+										?.slice()
+										.forEach((n, index) => {
+											if (
+												n.node_type ===
+													DNARig.SelectedNodeType
+														.Group &&
+												n.node_guid === group.guid
+											) {
+												expandedNodes?.splice(index, 1);
+											}
+										});
 								} else {
 									expandedNodes?.push({
-										name: group.id,
-										type: DNARig.SelectedNodeType.Group,
-										index: rigObject?.groups.findIndex((g) => g.id === group.id) ?? 0
+										node_type:
+											DNARig.SelectedNodeType.Group,
+										node_guid: group.guid,
 									});
 								}
-							}
+							},
 						},
 						{
-							label: group.visible ? 'Hide Group' : 'Render Group',
+							label: group.visible
+								? "Hide Group"
+								: "Render Group",
 							action: () => {
 								group.visible = !group.visible;
-							}
+							},
 						},
 						{
-							label: 'Duplicate Group',
+							label: "Duplicate Group",
 							action: () => {
-								let clone: DNARig.RigGroup = JSON.parse(JSON.stringify(group));
-								clone.id = clone.id + '_Clone';
+								let clone: DNARig.RigGroup = JSON.parse(
+									JSON.stringify(group),
+								);
+								clone.id = clone.id + "_Clone";
+								clone.guid = crypto.randomUUID();
 								rigObject.groups.push(clone);
 								rigObject.elements.forEach((e) => {
 									if (e.group_id !== group.id) return;
-									let elementClone: DNARig.RigElement = JSON.parse(JSON.stringify(e));
+									let elementClone: DNARig.RigElement =
+										JSON.parse(JSON.stringify(e));
+									elementClone.guid = crypto.randomUUID();
 									elementClone.group_id = clone.id;
-									elementClone.name = clone.id + '_' + elementClone.name;
+									elementClone.name =
+										clone.id + "_" + elementClone.name;
 									rigObject.elements.push(elementClone);
 								});
 								rigObject.layering_order.push({
 									type: DNARig.RigLayeringOrderNodeType.Group,
-									id: clone.id
+									id: clone.id,
 								});
-							}
+							},
 						},
 						{
-							label: 'Delete Group',
+							label: "Delete Group",
 							action: () => {
 								if (!pageState || !rigObject) return;
-								let layerIndex = rigObject.layering_order.findIndex(
-									(n) => n.type === DNARig.RigLayeringOrderNodeType.Group && n.id === group.id
-								);
+								let layerIndex =
+									rigObject.layering_order.findIndex(
+										(n) =>
+											n.type ===
+												DNARig.RigLayeringOrderNodeType
+													.Group && n.id === group.id,
+									);
 								rigObject.layering_order.splice(layerIndex, 1);
 								let expandedIndex =
 									pageState.expandedNodes?.findIndex(
-										(n) => n.type === DNARig.SelectedNodeType.Group && n.name === group.id
+										(n) =>
+											n.node_type ===
+												DNARig.SelectedNodeType.Group &&
+											n.node_guid === group.guid,
 									) ?? -1;
-								let groupNodeFrameIndex = pageState.nodeFrames.findIndex(nf => nf.nodeId === group.id && nf.nodeType === DNARig.SelectedNodeType.Group);
-								if (groupNodeFrameIndex >= 0) pageState.nodeFrames.splice(groupNodeFrameIndex, 1); 
+								let groupElementGuids = new Set(
+									rigObject.elements
+										.filter((element) => element.group_id === group.id)
+										.map((element) => element.guid),
+								);
+								for (let frameIndex = pageState.nodeFrames.length - 1; frameIndex >= 0; frameIndex--) {
+									let details = pageState.nodeFrames[frameIndex].node_deets;
+									let ownerGuid =
+										"node_guid" in details
+											? details.node_guid
+											: "parent_node_guid" in details
+												? details.parent_node_guid
+												: null;
+									if (
+										(details.node_type === DNARig.SelectedNodeType.Group &&
+											details.node_guid === group.guid) ||
+										(ownerGuid !== null && groupElementGuids.has(ownerGuid))
+									) {
+										pageState.nodeFrames.splice(frameIndex, 1);
+									}
+								}
 								if (expandedIndex && expandedIndex !== -1) {
-									console.log('deleted expanded node at index: ' + expandedIndex.toString());
-									pageState.expandedNodes?.splice(expandedIndex, 1);
+									console.log(
+										"deleted expanded node at index: " +
+											expandedIndex.toString(),
+									);
+									pageState.expandedNodes?.splice(
+										expandedIndex,
+										1,
+									);
 								}
 								rigObject.elements.slice().forEach((e) => {
 									if (e.group_id !== group.id) return;
 									rigObject.elements.splice(
 										rigObject.elements.findIndex(
-											(e2) => e2.name === e.name && e2.group_id === e.group_id
+											(e2) =>
+												e2.name === e.name &&
+												e2.group_id === e.group_id,
 										),
-										1
+										1,
 									);
-									pageState.nodeFrames.slice().forEach((nf, nfIndex) => {
-										let shouldDelete = false;
-										if (nf.nodeId === e.name && nf.nodeType === DNARig.SelectedNodeType.Element) shouldDelete = true;
-										if (nf.nodeId === DNARig.GetNameIdForElementPoint(e.name, parseInt(nf.nodeId.split("_PIndex_")[1]))) shouldDelete = true;
-										if (shouldDelete) pageState.nodeFrames.splice(nfIndex, 1);
-									});
 								});
 								rigObject.groups.splice(
-									rigObject.groups.findIndex((g) => g.id === group.id),
-									1
+									rigObject.groups.findIndex(
+										(g) => g.id === group.id,
+									),
+									1,
 								);
-							}
-						}
-					]
+							},
+						},
+					],
 				};
-			} else if (target.classList.contains('element-node')) {
-				let element = rigObject.elements.find((el) => el.name === target.id);
+			} else if (target.classList.contains("element-node")) {
+				let element = rigObject.elements.find(
+					(el) => el.name === target.id,
+				);
 				if (!element) return;
 				currentContextMenuOptions = {
 					options: [
 						{
-							label: 'Add New Point',
-							action: () => AddPointToElement(element.name)
+							label: "Add New Point",
+							action: () => AddPointToElement(element.name),
 						},
 						{
-							label: 'Duplicate Element',
+							label: "Duplicate Element",
 							action: () => {
 								if (!rigObject) return;
 								let clone = JSON.parse(JSON.stringify(element));
-								clone.name = clone.name + '_Clone';
+								clone.name = clone.name + "_Clone";
+								clone.guid = crypto.randomUUID();
 								rigObject.elements.push(clone);
-							}
+							},
 						},
 						{
 							label: expandedNodes?.find(
-								(n) => n.type === DNARig.SelectedNodeType.Element && n.name === element.name
+								(n) =>
+									n.node_type ===
+										DNARig.SelectedNodeType.Element &&
+									n.node_guid === element.guid,
 							)
-								? 'Collapse Node'
-								: 'Expand Node',
+								? "Collapse Node"
+								: "Expand Node",
 							action: () => {
 								let exists = expandedNodes?.find(
-									(n) => n.type === DNARig.SelectedNodeType.Element && n.name === element.name
+									(n) =>
+										n.node_type ===
+											DNARig.SelectedNodeType.Element &&
+										n.node_guid === element.guid,
 								);
 								if (exists) {
-									expandedNodes?.slice().forEach((n, index) => {
-										if (n.type === DNARig.SelectedNodeType.Element && n.name === element.name) {
-											expandedNodes?.splice(index, 1);
-										}
-									});
+									expandedNodes
+										?.slice()
+										.forEach((n, index) => {
+											if (
+												n.node_type ===
+													DNARig.SelectedNodeType
+														.Element &&
+												n.node_guid === element.guid
+											) {
+												expandedNodes?.splice(index, 1);
+											}
+										});
 								} else {
 									expandedNodes?.push({
-										name: element.name,
-										type: DNARig.SelectedNodeType.Element,
-										index: rigObject?.groups.findIndex((g) => g.id === element.name) ?? 0
+										node_type:
+											DNARig.SelectedNodeType.Element,
+										node_guid: element.guid,
 									});
 								}
-							}
+							},
 						},
 						{
-							label: element.visible ? 'Hide Element' : 'Render Element',
+							label: element.visible
+								? "Hide Element"
+								: "Render Element",
 							action: () => {
 								element.visible = !element.visible;
-							}
+							},
 						},
 						{
-							label: 'Delete Element',
+							label: "Delete Element",
 							action: () => {
 								if (!pageState || !rigObject) return;
-								pageState.expandedNodes?.slice().forEach((node, nodeIndex) => {
+								pageState.expandedNodes
+									?.slice()
+									.forEach((node, nodeIndex) => {
+										if (
+											(node.node_type ===
+												DNARig.SelectedNodeType
+													.Element &&
+												node.node_guid ===
+													element.guid) ||
+											(node.node_type ===
+												DNARig.SelectedNodeType.Point &&
+												node.parent_node_guid ===
+													element.guid)
+										) {
+											pageState.expandedNodes?.splice(
+												nodeIndex,
+												1,
+											);
+										}
+									});
+								for (let frameIndex = pageState.nodeFrames.length - 1; frameIndex >= 0; frameIndex--) {
+									let details = pageState.nodeFrames[frameIndex].node_deets;
 									if (
-										node.name === element.name &&
-										(node.type === DNARig.SelectedNodeType.Element ||
-											node.type === DNARig.SelectedNodeType.Point)
+										("node_guid" in details && details.node_guid === element.guid) ||
+										("parent_node_guid" in details &&
+											details.parent_node_guid === element.guid)
 									) {
-										pageState.expandedNodes?.splice(nodeIndex, 1);
+										pageState.nodeFrames.splice(frameIndex, 1);
 									}
-								});
+								}
 
-								if (element.group_id === '') {
+								if (element.group_id === "") {
 									rigObject.layering_order.splice(
 										rigObject.layering_order.findIndex(
 											(n) =>
-												n.type === DNARig.RigLayeringOrderNodeType.Element && n.id === element.name
+												n.type ===
+													DNARig
+														.RigLayeringOrderNodeType
+														.Element &&
+												n.id === element.name,
 										),
-										1
+										1,
 									);
 								} else {
 									let group = rigTreeNodes.find(
 										(n) =>
-											n.type === DNARig.RigLayeringOrderNodeType.Group && n.id === element.group_id
+											n.type ===
+												DNARig.RigLayeringOrderNodeType
+													.Group &&
+											n.id === element.group_id,
 									);
 									group?.elements.splice(
-										group.elements.findIndex((e) => e?.name === element.name),
-										1
+										group.elements.findIndex(
+											(e) => e?.name === element.name,
+										),
+										1,
 									);
 								}
 								rigObject.elements.splice(
-									rigObject.elements.findIndex((el) => el.name === element.name),
-									1
+									rigObject.elements.findIndex(
+										(el) => el.name === element.name,
+									),
+									1,
 								);
-							}
-						}
-					]
+							},
+						},
+					],
 				};
-			} else if (target.classList.contains('point-node')) {
-				let parentElement = rigObject.elements.find((el) => el.name === target.dataset.elementName);
-				let pointIndex = Number.parseInt(target.id.split('-point-')[1]);
+			} else if (target.classList.contains("point-node")) {
+				let parentElement = rigObject.elements.find(
+					(el) => el.name === target.dataset.elementName,
+				);
+				let pointIndex = Number.parseInt(target.id.split("-point-")[1]);
 				let point = parentElement?.points?.[pointIndex];
 				if (!point) return;
 				currentContextMenuOptions = {
 					options: [
 						{
-							label: 'Duplicate Point',
+							label: "Duplicate Point",
 							action: () => {
 								let clone = JSON.parse(JSON.stringify(point));
 								parentElement?.points.push(clone);
-							}
+							},
 						},
 						...(point.controls && point.controls.length < 2
 							? [
 									{
-										label: 'Add Control Point',
+										label: "Add Control Point",
 										action: () => {
 											point.controls?.push({
 												x: 0,
-												y: 0
+												y: 0,
 											});
-										}
-									}
+										},
+									},
 								]
 							: []),
 						{
-							label: 'Delete Point',
+							label: "Delete Point",
 							action: () => {
 								if (!pageState) return;
 								parentElement?.points.splice(
-									parentElement?.points.findIndex((p) => p === point),
-									1
+									parentElement?.points.findIndex(
+										(p) => p === point,
+									),
+									1,
 								);
-								pageState.expandedNodes?.slice().forEach((node, nodeIndex) => {
-									if (
-										node.name === parentElement?.name &&
-										node.type === DNARig.SelectedNodeType.Point &&
-										node.index === pointIndex
-									) {
-										pageState.expandedNodes?.splice(nodeIndex, 1);
+								if (parentElement) {
+									for (let frameIndex = pageState.nodeFrames.length - 1; frameIndex >= 0; frameIndex--) {
+										let details = pageState.nodeFrames[frameIndex].node_deets;
+										if (
+											("parent_node_guid" in details &&
+												details.parent_node_guid === parentElement.guid &&
+												((details.node_type === DNARig.SelectedNodeType.Point &&
+													details.node_index >= pointIndex) ||
+													("node_parent_index" in details &&
+														details.node_parent_index >= pointIndex)))
+										) {
+											pageState.nodeFrames.splice(frameIndex, 1);
+										}
 									}
-								});
-							}
-						}
-					]
+								}
+								pageState.expandedNodes
+									?.slice()
+									.forEach((node, nodeIndex) => {
+										if (
+											node.node_type ===
+												DNARig.SelectedNodeType.Point &&
+											node.parent_node_guid ===
+												parentElement?.guid &&
+											node.node_index >= pointIndex
+										) {
+											pageState.expandedNodes?.splice(
+												nodeIndex,
+												1,
+											);
+										} //works?
+									});
+							},
+						},
+					],
 				};
-			} else if (target.classList.contains('point-control-node')) {
-				let parentElement = rigObject.elements.find((e) => e.name === target.dataset.elementName);
+			} else if (target.classList.contains("point-control-node")) {
+				let parentElement = rigObject.elements.find(
+					(e) => e.name === target.dataset.elementName,
+				);
 				if (!parentElement) return;
-				let parentPoint = parentElement.points[parseInt(target.dataset?.pointIndex ?? '')];
+				let parentPoint =
+					parentElement.points[
+						parseInt(target.dataset?.pointIndex ?? "")
+					];
 				if (!parentPoint) return;
-				let controlPoint = parentPoint?.controls?.[parseInt(target.dataset?.controlIndex ?? '')];
+				let controlPoint =
+					parentPoint?.controls?.[
+						parseInt(target.dataset?.controlIndex ?? "")
+					];
 				if (!controlPoint) return;
 				currentContextMenuOptions = {
 					options: [
-						...(parentPoint.controls && parentPoint.controls.length === 1
+						...(parentPoint.controls &&
+						parentPoint.controls.length === 1
 							? [
 									{
-										label: 'Duplicate Control Point',
+										label: "Duplicate Control Point",
 										action: () => {
 											if (!parentPoint.controls) return;
-											parentPoint.controls.push(JSON.parse(JSON.stringify(controlPoint)));
-										}
-									}
+											parentPoint.controls.push(
+												JSON.parse(
+													JSON.stringify(
+														controlPoint,
+													),
+												),
+											);
+										},
+									},
 								]
 							: []),
 						...(parentPoint.controls &&
 						((parentPoint.interpolation_type ===
-							DNARig.RigPointInterpolationType.QuadraticBezierCurve &&
+							DNARig.RigPointInterpolationType
+								.QuadraticBezierCurve &&
 							parentPoint.controls.length > 1) ||
 							(parentPoint.interpolation_type ===
-								DNARig.RigPointInterpolationType.CubicBezierCurve &&
+								DNARig.RigPointInterpolationType
+									.CubicBezierCurve &&
 								parentPoint.controls.length > 2) ||
-							parentPoint.interpolation_type === DNARig.RigPointInterpolationType.Linear)
+							parentPoint.interpolation_type ===
+								DNARig.RigPointInterpolationType.Linear)
 							? [
 									{
-										label: 'Delete Control Point',
+										label: "Delete Control Point",
 										action: () => {
 											if (!parentPoint.controls) return;
-											parentPoint.controls.splice(parseInt(target.dataset.controlIndex ?? ''), 1);
-										}
-									}
+											parentPoint.controls.splice(
+												parseInt(
+													target.dataset
+														.controlIndex ?? "",
+												),
+												1,
+											);
+										},
+									},
 								]
-							: [])
-					]
+							: []),
+					],
 				};
-			} else if (target.classList.contains('rig-tree-container')) {
+			} else if (target.classList.contains("rig-tree-container")) {
 			} else {
-				console.log('Not a valid context target!');
+				console.log("Not a valid context target!");
 				return;
 			}
 
 			showContextMenu = true;
 			if (!contextMenu) {
-				console.log('No context menu found');
+				console.log("No context menu found");
 				return;
 			}
-			contextMenu.style.left = e.x + 'px';
-			contextMenu.style.top = e.y + 'px';
+			contextMenu.style.left = e.x + "px";
+			contextMenu.style.top = e.y + "px";
 		});
 	});
 </script>
@@ -814,7 +1086,8 @@
 		}}
 	>
 		<div
-			class="rig-node root-node context-target {selectedNode?.type === DNARig.SelectedNodeType.Root
+			class="rig-node root-node context-target {selectedNode?.node_type ===
+			DNARig.SelectedNodeType.Root
 				? 'selected'
 				: ''}"
 		>
@@ -824,26 +1097,24 @@
 					e.stopPropagation();
 					if (!rigObject) return;
 					let exists = expandedNodes?.find(
-						(n) => n.type === DNARig.SelectedNodeType.Root && n.name === rigObject?.name
+						(n) => n.node_type === DNARig.SelectedNodeType.Root,
 					);
 					if (exists) {
 						expandedNodes?.slice().forEach((n, index) => {
-							if (n.type === DNARig.SelectedNodeType.Root && n.name === rigObject?.name) {
+							if (n.node_type === DNARig.SelectedNodeType.Root) {
 								expandedNodes?.splice(index, 1);
 							}
 						});
 					} else {
 						expandedNodes?.push({
-							name: rigObject.name,
-							type: DNARig.SelectedNodeType.Root,
-							index: 0
+							node_type: DNARig.SelectedNodeType.Root,
 						});
 					}
 				}}
 			>
 				<img
 					class="expand-arrow-icon {expandedNodes?.find(
-						(n) => n.type === DNARig.SelectedNodeType.Root && n.name === rigObject?.name
+						(n) => n.node_type === DNARig.SelectedNodeType.Root,
 					)
 						? 'expanded'
 						: ''}"
@@ -857,48 +1128,51 @@
 					e.stopPropagation();
 					if (rigObject)
 						appState.UpdatePageStateSelectedNode(pageId, {
-							name: rigObject.name,
-							type: DNARig.SelectedNodeType.Root,
-							index: 0
+							node_type: DNARig.SelectedNodeType.Root,
 						});
 				}}>{rigObject?.name}</button
 			>
 		</div>
 
-		{#if expandedNodes?.find((n) => n.type === DNARig.SelectedNodeType.Root)}
+		{#if expandedNodes?.find((n) => n.node_type === DNARig.SelectedNodeType.Root)}
 			<!--Root Node is Expanded-->
 			{#each rigTreeNodes as node, nodeIndex (node?.id)}
 				{#if node}
 					{#if node.type === DNARig.RigLayeringOrderNodeType.Group}
-						{let group = rigObject.groups.find((g) => g.id === node.id)}
-						{let groupIndex = rigObject.groups.findIndex((g) => g.id === group?.id)}
+						{let group = rigObject.groups.find(
+							(g) => g.id === node.id,
+						)}
+						{let groupIndex = rigObject.groups.findIndex(
+							(g) => g.id === group?.id,
+						)}
 						{#if group && groupIndex != null && groupIndex != undefined}
 							<div
-								class="rig-node first-node group-node context-target {selectedNode?.type ===
+								class="rig-node first-node group-node context-target {selectedNode?.node_type ===
 									DNARig.SelectedNodeType.Group &&
-								selectedNode?.name === group.id &&
-								selectedNode?.index === groupIndex
+								selectedNode?.node_guid === group.guid
 									? 'selected'
-									: ''} {group.id === dragged?.id ? 'dragging' : ''}"
+									: ''} {group.id === dragged?.id
+									? 'dragging'
+									: ''}"
 								id={group.id}
 								draggable="true"
 								ondragstart={(e) => {
 									let target = e.currentTarget;
 									setTimeout(() => {
 										if (target instanceof HTMLElement) {
-											target.classList.add('dragging');
+											target.classList.add("dragging");
 										}
 									}, 0);
 									dragged = {
-										type: 'group',
-										id: group.id
+										type: "group",
+										id: group.id,
 									};
 								}}
 								ondragend={(e) => {
 									let target = e.currentTarget;
 									if (target instanceof HTMLElement) {
-										console.log('dragended');
-										target.classList.remove('dragging');
+										console.log("dragended");
+										target.classList.remove("dragging");
 										dragged = null;
 									}
 								}}
@@ -909,26 +1183,47 @@
 									onclick={(e) => {
 										e.stopPropagation();
 										let exists = expandedNodes?.find(
-											(n) => n.type === DNARig.SelectedNodeType.Group && n.name === group.id
+											(n) =>
+												n.node_type ===
+													DNARig.SelectedNodeType
+														.Group &&
+												n.node_guid === group.guid,
 										);
 										if (exists) {
-											expandedNodes?.slice().forEach((n, index) => {
-												if (n.type === DNARig.SelectedNodeType.Group && n.name === group.id) {
-													expandedNodes?.splice(index, 1);
-												}
-											});
+											expandedNodes
+												?.slice()
+												.forEach((n, index) => {
+													if (
+														n.node_type ===
+															DNARig
+																.SelectedNodeType
+																.Group &&
+														n.node_guid ===
+															group.guid
+													) {
+														expandedNodes?.splice(
+															index,
+															1,
+														);
+													}
+												});
 										} else {
 											expandedNodes?.push({
-												name: group.id,
-												type: DNARig.SelectedNodeType.Group,
-												index: groupIndex
+												node_type:
+													DNARig.SelectedNodeType
+														.Group,
+												node_guid: group.guid,
 											});
 										}
 									}}
 								>
 									<img
 										class="expand-arrow-icon {expandedNodes?.find(
-											(n) => n.type === DNARig.SelectedNodeType.Group && n.name === group.id
+											(n) =>
+												n.node_type ===
+													DNARig.SelectedNodeType
+														.Group &&
+												n.node_guid === group.guid,
 										)
 											? 'expanded'
 											: ''}"
@@ -941,24 +1236,30 @@
 									onclick={(e) => {
 										e.stopPropagation();
 										if (rigObject)
-											appState.UpdatePageStateSelectedNode(pageId, {
-												name: group.id,
-												type: DNARig.SelectedNodeType.Group,
-												index: groupIndex
-											});
+											appState.UpdatePageStateSelectedNode(
+												pageId,
+												{
+													node_type:
+														DNARig.SelectedNodeType
+															.Group,
+													node_guid: group.guid,
+												},
+											);
 									}}>{group.id}</button
 								>
 							</div>
 						{/if}
-						{#if expandedNodes.find((n) => n.name === group?.id && n.type === DNARig.SelectedNodeType.Group)}
+						{#if expandedNodes.find((n) => n.node_type === DNARig.SelectedNodeType.Group && n.node_guid === group?.guid)}
 							<!--group is expanded, should loop through its elements-->
 							{#each node.elements as element (element?.name)}
 								{#if element}
 									{@render ElementNode(
 										true,
-										element?.group_id ?? '',
+										element?.group_id ?? "",
 										element,
-										rigObject.elements.findIndex((e) => e.name === element.name)
+										rigObject.elements.findIndex(
+											(e) => e.name === element.name,
+										),
 									)}
 								{/if}
 							{/each}
@@ -972,9 +1273,11 @@
 						{#if element}
 							{@render ElementNode(
 								false,
-								'',
+								"",
 								element,
-								rigObject.elements.findIndex((e) => e.name === element.name)
+								rigObject.elements.findIndex(
+									(e) => e.name === element.name,
+								),
 							)}
 						{/if}
 					{/if}
@@ -988,14 +1291,15 @@
 	inGroup: boolean,
 	group_id: string,
 	element: DNARig.RigElement,
-	elementIndex: number
+	elementIndex: number,
 )}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="rig-node {inGroup
 			? 'second-node'
-			: 'first-node'} element-node context-target {selectedNode?.type ===
-			DNARig.SelectedNodeType.Element && selectedNode.name === element.name
+			: 'first-node'} element-node context-target {selectedNode?.node_type ===
+			DNARig.SelectedNodeType.Element &&
+		selectedNode.node_guid === element.guid
 			? 'selected'
 			: ''} {element.name === dragged?.id ? 'dragging' : ''}"
 		id={element.name}
@@ -1005,19 +1309,19 @@
 			let target = e.currentTarget;
 			setTimeout(() => {
 				if (target instanceof HTMLElement) {
-					target.classList.add('dragging');
+					target.classList.add("dragging");
 				}
 			}, 0);
 			dragged = {
-				type: 'element',
-				id: element.name
+				type: "element",
+				id: element.name,
 			};
 		}}
 		ondragend={(e) => {
 			let target = e.currentTarget;
 			if (target instanceof HTMLElement) {
-				console.log('dragended');
-				target.classList.remove('dragging');
+				console.log("dragended");
+				target.classList.remove("dragging");
 				dragged = null;
 			}
 		}}
@@ -1027,26 +1331,32 @@
 			onclick={(e) => {
 				e.stopPropagation();
 				let exists = expandedNodes?.find(
-					(n) => n.type === DNARig.SelectedNodeType.Element && n.name === element.name
+					(n) =>
+						n.node_type === DNARig.SelectedNodeType.Element &&
+						n.node_guid === element.guid,
 				);
 				if (exists) {
 					expandedNodes?.slice().forEach((n, index) => {
-						if (n.type === DNARig.SelectedNodeType.Element && n.name === element.name) {
+						if (
+							n.node_type === DNARig.SelectedNodeType.Element &&
+							n.node_guid === element.guid
+						) {
 							expandedNodes?.splice(index, 1);
 						}
 					});
 				} else {
 					expandedNodes?.push({
-						name: element.name,
-						type: DNARig.SelectedNodeType.Element,
-						index: elementIndex
+						node_type: DNARig.SelectedNodeType.Element,
+						node_guid: element.guid,
 					});
 				}
 			}}
 		>
 			<img
 				class="expand-arrow-icon {expandedNodes?.find(
-					(n) => n.type === DNARig.SelectedNodeType.Element && n.name === element.name
+					(n) =>
+						n.node_type === DNARig.SelectedNodeType.Element &&
+						n.node_guid === element.guid,
 				)
 					? 'expanded'
 					: ''}"
@@ -1060,27 +1370,26 @@
 				e.stopPropagation();
 				if (rigObject)
 					appState.UpdatePageStateSelectedNode(pageId, {
-						name: element.name,
-						type: DNARig.SelectedNodeType.Element,
-						index: elementIndex
+						node_type: DNARig.SelectedNodeType.Element,
+						node_guid: element.guid,
 					});
 			}}
 		>
 			{element.name}
 		</button>
 	</div>
-	{#if expandedNodes?.find((n) => n.name === element.name && n.type === DNARig.SelectedNodeType.Element)}
+	{#if expandedNodes?.find((n) => n.node_type === DNARig.SelectedNodeType.Element && n.node_guid === element.guid)}
 		{#each element.points as point, pointIndex (point.point)}
 			<div
 				class="rig-node {inGroup
 					? 'third-node'
-					: 'second-node'} point-node context-target {selectedNode?.type ===
+					: 'second-node'} point-node context-target {selectedNode?.node_type ===
 					DNARig.SelectedNodeType.Point &&
-				selectedNode.index === pointIndex &&
-				selectedNode.name.split("_PIndex_")[0] === element.name
+				selectedNode.node_index === pointIndex &&
+				selectedNode.parent_node_guid === element.guid
 					? 'selected'
 					: ''}"
-				id={element.name + '-' + 'point-' + pointIndex.toString()}
+				id={element.name + "-" + "point-" + pointIndex.toString()}
 				data-element-name={element.name}
 				data-point-index={pointIndex.toString()}
 			>
@@ -1091,25 +1400,25 @@
 							e.stopPropagation();
 							let exists = expandedNodes?.find(
 								(n) =>
-									n.type === DNARig.SelectedNodeType.Point &&
-									n.name === DNARig.GetNameIdForElementPoint(element.name, pointIndex) &&
-									n.index === pointIndex
+									n.node_type === DNARig.SelectedNodeType.Point &&
+									n.node_index === pointIndex &&
+									n.parent_node_guid === element.guid,
 							);
 							if (exists) {
 								expandedNodes?.slice().forEach((n, index) => {
 									if (
-										n.type === DNARig.SelectedNodeType.Point &&
-										n.name === DNARig.GetNameIdForElementPoint(element.name, pointIndex) &&
-										n.index === pointIndex
+										n.node_type === DNARig.SelectedNodeType.Point &&
+										n.node_index === pointIndex &&
+										n.parent_node_guid === element.guid
 									) {
 										expandedNodes?.splice(index, 1);
 									}
 								});
 							} else {
 								expandedNodes?.push({
-									name: DNARig.GetNameIdForElementPoint(element.name, pointIndex),
-									type: DNARig.SelectedNodeType.Point,
-									index: pointIndex
+									node_type: DNARig.SelectedNodeType.Point,
+									node_index: pointIndex,
+									parent_node_guid: element.guid
 								});
 							}
 						}}
@@ -1117,9 +1426,9 @@
 						<img
 							class="expand-arrow-icon {expandedNodes?.find(
 								(n) =>
-									n.type === DNARig.SelectedNodeType.Point &&
-									n.name === DNARig.GetNameIdForElementPoint(element.name, pointIndex) &&
-									n.index === pointIndex
+									n.node_type === DNARig.SelectedNodeType.Point &&
+									n.node_index === pointIndex &&
+									n.parent_node_guid === element.guid
 							)
 								? 'expanded'
 								: ''}"
@@ -1134,25 +1443,30 @@
 						e.stopPropagation();
 						if (rigObject)
 							appState.UpdatePageStateSelectedNode(pageId, {
-								name: DNARig.GetNameIdForElementPoint(element.name, pointIndex),
-								type: DNARig.SelectedNodeType.Point,
-								index: pointIndex
+								node_type: DNARig.SelectedNodeType.Point,
+								node_index: pointIndex,
+								parent_node_guid: element.guid
 							});
 					}}>Point: {pointIndex}</button
 				>
 			</div>
-			{#if expandedNodes?.find((n) => n.type === DNARig.SelectedNodeType.Point && n.name === DNARig.GetNameIdForElementPoint(element.name, pointIndex) && n.index === pointIndex) && point.controls && point.controls.length > 0}
+			{#if expandedNodes?.find((n) => n.node_type === DNARig.SelectedNodeType.Point && n.node_index === pointIndex) && point.controls && point.controls.length > 0}
 				{#each point.controls as control, controlIndex}
 					<div
 						class="rig-node
 						{inGroup ? 'fourth-node' : 'third-node'} 
 						point-control-node context-target
-						{selectedNode?.type === DNARig.SelectedNodeType.ControlPoint &&
-						selectedNode.index === controlIndex &&
-						selectedNode.name === DNARig.GetNameIdForControlPoint(element.name, pointIndex, controlIndex)
+						{selectedNode?.node_type === DNARig.SelectedNodeType.ControlPoint &&
+						selectedNode.node_index === controlIndex &&
+						selectedNode.node_parent_index === pointIndex &&
+						selectedNode.parent_node_guid === element.guid
 							? 'selected'
 							: ''}"
-						id={element.name + '-point-' + pointIndex + '-controlpoint-' + controlIndex.toString()}
+						id={element.name +
+							"-point-" +
+							pointIndex +
+							"-controlpoint-" +
+							controlIndex.toString()}
 						data-element-name={element.name}
 						data-point-index={pointIndex.toString()}
 						data-control-index={controlIndex.toString()}
@@ -1162,11 +1476,15 @@
 							onclick={(e) => {
 								e.stopPropagation();
 								if (rigObject)
-									appState.UpdatePageStateSelectedNode(pageId, {
-										name: DNARig.GetNameIdForControlPoint(element.name, pointIndex, controlIndex),
-										type: DNARig.SelectedNodeType.ControlPoint,
-										index: controlIndex
-									});
+									appState.UpdatePageStateSelectedNode(
+										pageId,
+										{
+											node_type: DNARig.SelectedNodeType.ControlPoint,
+											node_index: controlIndex,
+											node_parent_index: pointIndex,
+											parent_node_guid: element.guid
+										},
+									);
 							}}
 						>
 							Control: {controlIndex}
@@ -1190,7 +1508,10 @@
 	<ul class="context-menu" id="rig-tree-context-menu">
 		{#each currentContextMenuOptions?.options as option}
 			<li class="context-item">
-				<button class="context-item-button" onclick={() => option.action()}>{option.label}</button>
+				<button
+					class="context-item-button"
+					onclick={() => option.action()}>{option.label}</button
+				>
 			</li>
 		{/each}
 	</ul>
