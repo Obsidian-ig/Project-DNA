@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount } from "svelte";
 	import {
 		appState,
 		VisualEditorModes,
 		VisualEditorSelectToolModes,
-		VisualEditorTools
-	} from '../AppState.svelte';
+		VisualEditorTools,
+	} from "../AppState.svelte";
 	import {
 		AreNodeFrameDetailsEqual,
 		NodeType,
@@ -13,11 +13,11 @@
 		RigPointInterpolationType,
 		SelectedNodeType,
 		type RigElement,
-		type RigVector2
-	} from '../DNARig';
-	import Boolean from './PropertiesExplorerComponents/Boolean.svelte';
-	import Color from './PropertiesExplorerComponents/Color.svelte';
-	import VectorTwo from './PropertiesExplorerComponents/VectorTwo.svelte';
+		type RigVector2,
+	} from "../DNARig";
+	import Boolean from "./PropertiesExplorerComponents/Boolean.svelte";
+	import Color from "./PropertiesExplorerComponents/Color.svelte";
+	import VectorTwo from "./PropertiesExplorerComponents/VectorTwo.svelte";
 
 	let canvas: HTMLCanvasElement;
 	let displayWidth = $state(0);
@@ -27,19 +27,27 @@
 
 	let displayOrigin: RigVector2 = $derived({
 		x: displayWidth / 2,
-		y: displayHeight / 2
+		y: displayHeight / 2,
 	});
 
 	let frameId = 0;
 
 	let { pageId }: { pageId: string } = $props();
-	let pageState = $derived(appState.pageStates.find((ps) => ps.id === pageId));
+	let pageState = $derived(
+		appState.pageStates.find((ps) => ps.id === pageId),
+	);
 	let rigObject = $derived(pageState?.loadedRig);
 	let showSettingsPanel = $state(false);
 	let gridOverlay = $derived(pageState?.showGridOverlay ?? false);
-	let gridColumnsAndRows: RigVector2 = $derived(pageState?.gridColumnsAndRows ?? { x: 10, y: 10 });
-	let gridStrokeColor: string = $derived(pageState?.gridStrokeColor ?? '#ffffff');
-	let visualEditingEnabled = $derived(pageState?.visualEditorEnabled ?? false);
+	let gridColumnsAndRows: RigVector2 = $derived(
+		pageState?.gridColumnsAndRows ?? { x: 10, y: 10 },
+	);
+	let gridStrokeColor: string = $derived(
+		pageState?.gridStrokeColor ?? "#ffffff",
+	);
+	let visualEditingEnabled = $derived(
+		pageState?.visualEditorEnabled ?? false,
+	);
 	let currentVisualEditorTool = $derived(pageState?.currentVisualEditorTool);
 	let isDragging = $state(false);
 	let grabOffset: RigVector2 = $state({ x: 0, y: 0 });
@@ -47,9 +55,9 @@
 	let lockVertical = $state(false); //whether or not the position can only be changed on the y axis.
 	let cursorStartPosition: RigVector2 = $state({ x: 0, y: 0 });
 	let isRotating = $state(false);
-	let rotationCircle = $state('One'); //'One' or 'Two'
+	let rotationCircle = $state("One"); //'One' or 'Two'
 	let isScaling = $state(false);
-	let scalingAxis = $state('X'); //'X' or 'Y'
+	let scalingAxis = $state("X"); //'X' or 'Y'
 	let scaleStep = $state(0.001);
 	let lastScaleDistance: number | null = $state(null);
 
@@ -69,45 +77,50 @@
 	let camera = $state({
 		x: 0,
 		y: 0,
-		zoom: 1
+		zoom: 1,
 	});
 	const zoomStep = 0.05;
 	const maxZoom = 20;
 	const minZoom = 0.1;
 
-	function CalculatePhysicalPositionFromRigCenter(point: RigVector2): RigVector2 {
+	function CalculatePhysicalPositionFromRigCenter(
+		point: RigVector2,
+	): RigVector2 {
 		if (!rigObject) return { x: 0, y: 0 };
 		let virtualRigCenter: RigVector2 = {
 			x: rigObject.offsets.position.x + rigObject.transforms.position.x,
-			y: rigObject.offsets.position.y + rigObject.transforms.position.y
+			y: rigObject.offsets.position.y + rigObject.transforms.position.y,
 		};
 		let physicalRigCenter: RigVector2 = {
 			x: displayOrigin.x + virtualRigCenter.x * scaleUnit,
-			y: displayOrigin.y + virtualRigCenter.y * scaleUnit
+			y: displayOrigin.y + virtualRigCenter.y * scaleUnit,
 		};
 		return {
 			x: physicalRigCenter.x + point.x * scaleUnit,
-			y: physicalRigCenter.y + point.y * scaleUnit
+			y: physicalRigCenter.y + point.y * scaleUnit,
 		};
 	}
 	function CalculatePhysicalPositionFromPhysicalPosition(
 		pointToCalc: RigVector2,
 		physicalPoint: RigVector2,
 		rHat: RigVector2,
-		uHat: RigVector2
+		uHat: RigVector2,
 	): RigVector2 {
 		let temp = {
 			x: rHat.x * pointToCalc.x + uHat.x * pointToCalc.y,
-			y: rHat.y * pointToCalc.x + uHat.y * pointToCalc.y
+			y: rHat.y * pointToCalc.x + uHat.y * pointToCalc.y,
 		};
 		pointToCalc = temp;
 		return {
 			x: physicalPoint.x + pointToCalc.x * scaleUnit,
-			y: physicalPoint.y + pointToCalc.y * scaleUnit
+			y: physicalPoint.y + pointToCalc.y * scaleUnit,
 		};
 	}
 
-	function RotatePhysicalPoint(physicalPoint: RigVector2, degrees: number): RigVector2 {
+	function RotatePhysicalPoint(
+		physicalPoint: RigVector2,
+		degrees: number,
+	): RigVector2 {
 		let radians = degrees * (Math.PI / 180);
 		let tempX = physicalPoint.x;
 		let tempY = physicalPoint.y;
@@ -116,7 +129,10 @@
 
 		return physicalPoint;
 	}
-	function ScalePhysicalPoint(physicalPoint: RigVector2, scaleMultiplier: RigVector2): RigVector2 {
+	function ScalePhysicalPoint(
+		physicalPoint: RigVector2,
+		scaleMultiplier: RigVector2,
+	): RigVector2 {
 		if (!rigObject) return { x: 0, y: 0 };
 		physicalPoint.x = physicalPoint.x * scaleMultiplier.x;
 		physicalPoint.y = physicalPoint.y * scaleMultiplier.y;
@@ -127,13 +143,16 @@
 		physicalPoint: RigVector2,
 		degreesOfRotation: number,
 		scaleMultiplier: RigVector2,
-		degreesOfRotationTwo: number
+		degreesOfRotationTwo: number,
 	) {
 		physicalPoint.x -= physicalOrigin.x;
 		physicalPoint.y -= physicalOrigin.y;
 		physicalPoint = RotatePhysicalPoint(physicalPoint, degreesOfRotation); //rotate
 		physicalPoint = ScalePhysicalPoint(physicalPoint, scaleMultiplier); //scale
-		physicalPoint = RotatePhysicalPoint(physicalPoint, degreesOfRotationTwo); //rotate after scaling
+		physicalPoint = RotatePhysicalPoint(
+			physicalPoint,
+			degreesOfRotationTwo,
+		); //rotate after scaling
 		physicalPoint.x += physicalOrigin.x;
 		physicalPoint.y += physicalOrigin.y;
 		return physicalPoint;
@@ -143,15 +162,19 @@
 		physicalPoint: RigVector2,
 		degreesOfRotation: number,
 		scaleMultiplier: RigVector2,
-		degreesOfRotationTwo: number
+		degreesOfRotationTwo: number,
 	) {
-		if (scaleMultiplier.x === 0 || scaleMultiplier.y === 0) return physicalPoint;
+		if (scaleMultiplier.x === 0 || scaleMultiplier.y === 0)
+			return physicalPoint;
 		physicalPoint.x -= physicalOrigin.x;
 		physicalPoint.y -= physicalOrigin.y;
-		physicalPoint = RotatePhysicalPoint(physicalPoint, -degreesOfRotationTwo);
+		physicalPoint = RotatePhysicalPoint(
+			physicalPoint,
+			-degreesOfRotationTwo,
+		);
 		physicalPoint = ScalePhysicalPoint(physicalPoint, {
 			x: 1 / scaleMultiplier.x,
-			y: 1 / scaleMultiplier.y
+			y: 1 / scaleMultiplier.y,
 		});
 		physicalPoint = RotatePhysicalPoint(physicalPoint, -degreesOfRotation);
 		physicalPoint.x += physicalOrigin.x;
@@ -161,12 +184,15 @@
 
 	function IsPhysicalPointWithinElement(
 		physicalPoint: RigVector2,
-		elementPointsPhysicalPositions: RigVector2[]
+		elementPointsPhysicalPositions: RigVector2[],
 	) {
 		//using the even-odd rule
 		let crossCounter = 0;
 		elementPointsPhysicalPositions.slice().forEach((p, pIndex) => {
-			let nextIndex = pIndex === elementPointsPhysicalPositions.length - 1 ? 0 : pIndex + 1;
+			let nextIndex =
+				pIndex === elementPointsPhysicalPositions.length - 1
+					? 0
+					: pIndex + 1;
 			let np = elementPointsPhysicalPositions[nextIndex];
 			if (
 				(p.y > physicalPoint.y && np.y > physicalPoint.y) ||
@@ -230,8 +256,11 @@
 	}
 
 	/*VISUAL EDITOR TOOLS*/
-	function DrawMoveTool(physicalPosition: RigVector2, compact: boolean = false) {
-		const ctx = canvas.getContext('2d');
+	function DrawMoveTool(
+		physicalPosition: RigVector2,
+		compact: boolean = false,
+	) {
+		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 		let displayShortestSide = Math.min(displayWidth, displayHeight);
 		const scaleUnit = displayShortestSide / 200; //fixed "grid" of 200x200 "pixels" -100 <-> +100
@@ -244,64 +273,91 @@
 		}
 		ctx.beginPath();
 		ctx.lineWidth = 2;
-		ctx.moveTo(physicalPosition.x - absoluteBoxStep, physicalPosition.y - absoluteBoxStep); //top left
-		ctx.lineTo(physicalPosition.x + absoluteBoxStep, physicalPosition.y - absoluteBoxStep); //top right
-		ctx.lineTo(physicalPosition.x + absoluteBoxStep, physicalPosition.y + absoluteBoxStep); //bottom right
-		ctx.lineTo(physicalPosition.x - absoluteBoxStep, physicalPosition.y + absoluteBoxStep); //bottom left
+		ctx.moveTo(
+			physicalPosition.x - absoluteBoxStep,
+			physicalPosition.y - absoluteBoxStep,
+		); //top left
+		ctx.lineTo(
+			physicalPosition.x + absoluteBoxStep,
+			physicalPosition.y - absoluteBoxStep,
+		); //top right
+		ctx.lineTo(
+			physicalPosition.x + absoluteBoxStep,
+			physicalPosition.y + absoluteBoxStep,
+		); //bottom right
+		ctx.lineTo(
+			physicalPosition.x - absoluteBoxStep,
+			physicalPosition.y + absoluteBoxStep,
+		); //bottom left
 		ctx.closePath();
-		ctx.strokeStyle = '#fcba03'; //yellow box outline
+		ctx.strokeStyle = "#fcba03"; //yellow box outline
 		ctx.stroke();
 		//draw the y axis arrow
 		ctx.lineWidth = 3;
 		ctx.beginPath();
 		ctx.moveTo(physicalPosition.x, physicalPosition.y - absoluteBoxStep); //move to center top of box
-		ctx.lineTo(physicalPosition.x, physicalPosition.y - (absoluteLineLength + absoluteBoxStep)); //move up
+		ctx.lineTo(
+			physicalPosition.x,
+			physicalPosition.y - (absoluteLineLength + absoluteBoxStep),
+		); //move up
 		ctx.closePath();
-		ctx.strokeStyle = '#156307';
-		ctx.fillStyle = '#156307';
+		ctx.strokeStyle = "#156307";
+		ctx.fillStyle = "#156307";
 		ctx.stroke();
 		ctx.beginPath();
 		ctx.moveTo(
 			physicalPosition.x - absoluteArrowSideLength,
-			physicalPosition.y - (absoluteLineLength + absoluteBoxStep)
+			physicalPosition.y - (absoluteLineLength + absoluteBoxStep),
 		);
 		ctx.lineTo(
 			physicalPosition.x,
-			physicalPosition.y - (absoluteArrowSideLength + absoluteLineLength + absoluteBoxStep)
+			physicalPosition.y -
+				(absoluteArrowSideLength +
+					absoluteLineLength +
+					absoluteBoxStep),
 		);
 		ctx.lineTo(
 			physicalPosition.x + absoluteArrowSideLength,
-			physicalPosition.y - (absoluteLineLength + absoluteBoxStep)
+			physicalPosition.y - (absoluteLineLength + absoluteBoxStep),
 		);
 		ctx.stroke();
 		ctx.fill();
 		//draw the x axis arrow
 		ctx.beginPath();
 		ctx.moveTo(physicalPosition.x + absoluteBoxStep, physicalPosition.y);
-		ctx.lineTo(physicalPosition.x + absoluteBoxStep + absoluteLineLength, physicalPosition.y);
+		ctx.lineTo(
+			physicalPosition.x + absoluteBoxStep + absoluteLineLength,
+			physicalPosition.y,
+		);
 		ctx.closePath();
-		ctx.strokeStyle = '#9c0606';
-		ctx.fillStyle = '#9c0606';
+		ctx.strokeStyle = "#9c0606";
+		ctx.fillStyle = "#9c0606";
 		ctx.stroke();
 		ctx.beginPath();
 		ctx.moveTo(
 			physicalPosition.x + absoluteBoxStep + absoluteLineLength,
-			physicalPosition.y - absoluteArrowSideLength
+			physicalPosition.y - absoluteArrowSideLength,
 		);
 		ctx.lineTo(
-			physicalPosition.x + absoluteBoxStep + absoluteLineLength + absoluteArrowSideLength,
-			physicalPosition.y
+			physicalPosition.x +
+				absoluteBoxStep +
+				absoluteLineLength +
+				absoluteArrowSideLength,
+			physicalPosition.y,
 		);
 		ctx.lineTo(
 			physicalPosition.x + absoluteBoxStep + absoluteLineLength,
-			physicalPosition.y + absoluteArrowSideLength
+			physicalPosition.y + absoluteArrowSideLength,
 		);
 		ctx.closePath();
 		ctx.stroke();
 		ctx.fill();
 	}
-	function DrawRotateTool(physicalPosition: RigVector2, compact: boolean = true) {
-		const ctx = canvas.getContext('2d');
+	function DrawRotateTool(
+		physicalPosition: RigVector2,
+		compact: boolean = true,
+	) {
+		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 		let displayShortestSide = Math.min(displayWidth, displayHeight);
 		const scaleUnit = displayShortestSide / 200; //fixed "grid" of 200x200 "pixels" -100 <-> +100
@@ -310,61 +366,79 @@
 
 		if (compact) {
 			absoluteRotationCircleRadius = absoluteRotationCircleRadius / 3;
-			absoluteRotationTwoCircleRadius = absoluteRotationTwoCircleRadius / 2;
+			absoluteRotationTwoCircleRadius =
+				absoluteRotationTwoCircleRadius / 2;
 			ctx.lineWidth = 3;
 		}
 		ctx.beginPath();
-		ctx.arc(physicalPosition.x, physicalPosition.y, absoluteRotationCircleRadius, 0, 360);
-		ctx.strokeStyle = '#21a698';
+		ctx.arc(
+			physicalPosition.x,
+			physicalPosition.y,
+			absoluteRotationCircleRadius,
+			0,
+			360,
+		);
+		ctx.strokeStyle = "#21a698";
 		ctx.stroke();
 		ctx.closePath();
 		ctx.beginPath();
-		ctx.arc(physicalPosition.x, physicalPosition.y, absoluteRotationTwoCircleRadius, 0, 360);
-		ctx.strokeStyle = '#9b22a3';
+		ctx.arc(
+			physicalPosition.x,
+			physicalPosition.y,
+			absoluteRotationTwoCircleRadius,
+			0,
+			360,
+		);
+		ctx.strokeStyle = "#9b22a3";
 		ctx.stroke();
 		ctx.closePath();
 	}
-	function DrawScaleTool(physicalPosition: RigVector2, compact: boolean = true) {
-		const ctx = canvas.getContext('2d');
+	function DrawScaleTool(
+		physicalPosition: RigVector2,
+		compact: boolean = true,
+	) {
+		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 		let displayShortestSide = Math.min(displayWidth, displayHeight);
 		const scaleUnit = displayShortestSide / 200; //fixed "grid" of 200x200 "pixels" -100 <-> +100
 		let absoluteScaleArrowDistance = 40 * scaleUnit;
 		let absoluteScaleArrowSideLength = 4 * scaleUnit;
 
-		let arrowDistance = compact ? absoluteScaleArrowDistance / 3 : absoluteScaleArrowDistance;
+		let arrowDistance = compact
+			? absoluteScaleArrowDistance / 3
+			: absoluteScaleArrowDistance;
 		ctx.lineWidth = 1.5 * scaleUnit;
 		//y axis arrow
 		ctx.beginPath();
 		ctx.moveTo(
 			physicalPosition.x - absoluteScaleArrowSideLength,
-			physicalPosition.y - arrowDistance
+			physicalPosition.y - arrowDistance,
 		);
 		ctx.lineTo(
 			physicalPosition.x,
-			physicalPosition.y - arrowDistance - absoluteScaleArrowSideLength
+			physicalPosition.y - arrowDistance - absoluteScaleArrowSideLength,
 		);
 		ctx.lineTo(
 			physicalPosition.x + absoluteScaleArrowSideLength,
-			physicalPosition.y - arrowDistance
+			physicalPosition.y - arrowDistance,
 		);
-		ctx.strokeStyle = '#d19a04';
+		ctx.strokeStyle = "#d19a04";
 		ctx.stroke();
 		//x axis arrow
 		ctx.beginPath();
 		ctx.moveTo(
 			physicalPosition.x + arrowDistance,
-			physicalPosition.y - absoluteScaleArrowSideLength
+			physicalPosition.y - absoluteScaleArrowSideLength,
 		);
 		ctx.lineTo(
 			physicalPosition.x + arrowDistance + absoluteScaleArrowSideLength,
-			physicalPosition.y
+			physicalPosition.y,
 		);
 		ctx.lineTo(
 			physicalPosition.x + arrowDistance,
-			physicalPosition.y + absoluteScaleArrowSideLength
+			physicalPosition.y + absoluteScaleArrowSideLength,
 		);
-		ctx.strokeStyle = '#0551a3';
+		ctx.strokeStyle = "#0551a3";
 		ctx.stroke();
 	}
 
@@ -372,9 +446,9 @@
 		element: RigElement,
 		parentPosition: RigVector2,
 		xAxis: RigVector2,
-		yAxis: RigVector2
+		yAxis: RigVector2,
 	) {
-		const ctx = canvas.getContext('2d');
+		const ctx = canvas.getContext("2d");
 		if (!rigObject || !ctx || !element.visible) return;
 		ctx.fillStyle = element.fill_color;
 		ctx.strokeStyle = element.stroke_color;
@@ -384,32 +458,40 @@
 
 		let elementVirtualTotalPosition: RigVector2 = {
 			x: element.offsets.position.x + element.transforms.position.x,
-			y: element.offsets.position.y + element.transforms.position.y
+			y: element.offsets.position.y + element.transforms.position.y,
 		};
 		let elementVirtualOrigin: RigVector2 = {
-			x: elementVirtualTotalPosition.x + element.offsets.transform_origin.x,
-			y: elementVirtualTotalPosition.y + element.offsets.transform_origin.y
+			x:
+				elementVirtualTotalPosition.x +
+				element.offsets.transform_origin.x,
+			y:
+				elementVirtualTotalPosition.y +
+				element.offsets.transform_origin.y,
 		};
-		let elementRotation = element.offsets.rotation + element.transforms.rotation;
+		let elementRotation =
+			element.offsets.rotation + element.transforms.rotation;
 		let elementScale: RigVector2 = {
 			x: element.offsets.scale.x * element.transforms.scale.x,
-			y: element.offsets.scale.y * element.transforms.scale.y
+			y: element.offsets.scale.y * element.transforms.scale.y,
 		};
-		let elementRotationTwo = element.offsets.rotation_two + element.transforms.rotation_two;
+		let elementRotationTwo =
+			element.offsets.rotation_two + element.transforms.rotation_two;
 
 		//calculate the elements position from the group's position and apply the groups rotation/direction with its axies
-		let elementCalculatedPosition = CalculatePhysicalPositionFromPhysicalPosition(
-			elementVirtualTotalPosition,
-			parentPosition,
-			xAxis,
-			yAxis
-		);
-		let elementCalculatedOrigin = CalculatePhysicalPositionFromPhysicalPosition(
-			elementVirtualOrigin,
-			parentPosition,
-			xAxis,
-			yAxis
-		);
+		let elementCalculatedPosition =
+			CalculatePhysicalPositionFromPhysicalPosition(
+				elementVirtualTotalPosition,
+				parentPosition,
+				xAxis,
+				yAxis,
+			);
+		let elementCalculatedOrigin =
+			CalculatePhysicalPositionFromPhysicalPosition(
+				elementVirtualOrigin,
+				parentPosition,
+				xAxis,
+				yAxis,
+			);
 
 		let elementXAxis = { x: 1, y: 0 };
 		let elementYAxis = { x: 0, y: 1 };
@@ -422,27 +504,27 @@
 		elementYAxis = RotatePhysicalPoint(elementYAxis, elementRotationTwo);
 		const elementWorldX = {
 			x: xAxis.x * elementXAxis.x + yAxis.x * elementXAxis.y,
-			y: xAxis.y * elementXAxis.x + yAxis.y * elementXAxis.y
+			y: xAxis.y * elementXAxis.x + yAxis.y * elementXAxis.y,
 		};
 		const elementWorldY = {
 			x: xAxis.x * elementYAxis.x + yAxis.x * elementYAxis.y,
-			y: xAxis.y * elementYAxis.x + yAxis.y * elementYAxis.y
+			y: xAxis.y * elementYAxis.x + yAxis.y * elementYAxis.y,
 		};
 
 		const o = element.offsets.transform_origin;
-		elementCalculatedPosition = CalculatePhysicalPositionFromPhysicalPosition(
-			{ x: -o.x, y: -o.y },
-			elementCalculatedOrigin,
-			elementWorldX,
-			elementWorldY
-		);
+		elementCalculatedPosition =
+			CalculatePhysicalPositionFromPhysicalPosition(
+				{ x: -o.x, y: -o.y },
+				elementCalculatedOrigin,
+				elementWorldX,
+				elementWorldY,
+			);
 
-		let pointFrame = pageState?.nodeFrames.find(
-			(n) =>
-				AreNodeFrameDetailsEqual(n.node_deets, {
-					node_type: SelectedNodeType.Element,
-					node_guid: element.guid
-				})
+		let pointFrame = pageState?.nodeFrames.find((n) =>
+			AreNodeFrameDetailsEqual(n.node_deets, {
+				node_type: SelectedNodeType.Element,
+				node_guid: element.guid,
+			}),
 		);
 		if (
 			!pointFrame ||
@@ -452,35 +534,36 @@
 			appState.AddOrUpdatePageStateNodeFrame(pageId, {
 				node_deets: {
 					node_type: SelectedNodeType.Element,
-					node_guid: element.guid
+					node_guid: element.guid,
 				},
 				physicalPosition: elementCalculatedPosition,
 				physicalTransformOrigin: { x: 0, y: 0 },
 				worldX: elementWorldX,
-				worldY: elementWorldY
+				worldY: elementWorldY,
 			});
 		}
 
 		//all calculations are from the current point to the next point, never backwards.
 		ctx.beginPath();
 		element.points.slice().forEach((point, index) => {
-			let calculatedPointPosition = CalculatePhysicalPositionFromPhysicalPosition(
-				point.point,
-				elementCalculatedPosition,
-				elementWorldX,
-				elementWorldY
-			);
-			let nextPointIndex = index >= element.points.length - 1 ? 0 : index + 1;
+			let calculatedPointPosition =
+				CalculatePhysicalPositionFromPhysicalPosition(
+					point.point,
+					elementCalculatedPosition,
+					elementWorldX,
+					elementWorldY,
+				);
+			let nextPointIndex =
+				index >= element.points.length - 1 ? 0 : index + 1;
 			let nextPoint = element.points[nextPointIndex];
 			if (!nextPoint) return;
 			if (nextPointIndex === 0 && !element.closed) return;
-			let pointFrame = pageState?.nodeFrames.find(
-				(n) =>
-					AreNodeFrameDetailsEqual(n.node_deets, {
-						node_type: SelectedNodeType.Point,
-						parent_node_guid: element.guid,
-						node_index: index
-					})
+			let pointFrame = pageState?.nodeFrames.find((n) =>
+				AreNodeFrameDetailsEqual(n.node_deets, {
+					node_type: SelectedNodeType.Point,
+					parent_node_guid: element.guid,
+					node_index: index,
+				}),
 			);
 			if (
 				!pointFrame ||
@@ -491,31 +574,41 @@
 					node_deets: {
 						node_type: SelectedNodeType.Point,
 						parent_node_guid: element.guid,
-						node_index: index
+						node_index: index,
 					},
 					physicalPosition: calculatedPointPosition,
 					physicalTransformOrigin: { x: 0, y: 0 },
 					worldX: elementWorldX,
-					worldY: elementWorldY
+					worldY: elementWorldY,
 				});
 			}
-			let calculatedNextPointPosition = CalculatePhysicalPositionFromPhysicalPosition(
-				nextPoint.point,
-				elementCalculatedPosition,
-				elementWorldX,
-				elementWorldY
-			);
-			if (index === 0) ctx.moveTo(calculatedPointPosition.x, calculatedPointPosition.y); //move to first point's position
+			let calculatedNextPointPosition =
+				CalculatePhysicalPositionFromPhysicalPosition(
+					nextPoint.point,
+					elementCalculatedPosition,
+					elementWorldX,
+					elementWorldY,
+				);
+			if (index === 0)
+				ctx.moveTo(
+					calculatedPointPosition.x,
+					calculatedPointPosition.y,
+				); //move to first point's position
 			if (
 				!point.controls ||
 				point.controls.length < 1 ||
 				point.interpolation_type === RigPointInterpolationType.Linear
 			) {
 				//linear interpolation to the next point
-				ctx.lineTo(calculatedNextPointPosition.x, calculatedNextPointPosition.y);
+				ctx.lineTo(
+					calculatedNextPointPosition.x,
+					calculatedNextPointPosition.y,
+				);
 			} else if (
-				point.interpolation_type === RigPointInterpolationType.QuadraticBezierCurve ||
-				(point.interpolation_type === RigPointInterpolationType.CubicBezierCurve &&
+				point.interpolation_type ===
+					RigPointInterpolationType.QuadraticBezierCurve ||
+				(point.interpolation_type ===
+					RigPointInterpolationType.CubicBezierCurve &&
 					point.controls.length < 2)
 			) {
 				//quadratic bezier curve interpolation to the next point
@@ -525,7 +618,7 @@
 					let control = point.controls[0];
 					let controlPoint = {
 						x: point.point.x + control.x,
-						y: point.point.y + control.y
+						y: point.point.y + control.y,
 					};
 					let calculatedPathPointVirtual: RigVector2 = {
 						x:
@@ -535,45 +628,51 @@
 						y:
 							Math.pow(1 - timeStep, 2) * point.point.y +
 							2 * (1 - timeStep) * timeStep * controlPoint.y +
-							Math.pow(timeStep, 2) * nextPoint.point.y
+							Math.pow(timeStep, 2) * nextPoint.point.y,
 					};
-					let calculatedPathPointPhysical = CalculatePhysicalPositionFromPhysicalPosition(
-						calculatedPathPointVirtual,
-						elementCalculatedPosition,
-						elementWorldX,
-						elementWorldY
+					let calculatedPathPointPhysical =
+						CalculatePhysicalPositionFromPhysicalPosition(
+							calculatedPathPointVirtual,
+							elementCalculatedPosition,
+							elementWorldX,
+							elementWorldY,
+						);
+					ctx.lineTo(
+						calculatedPathPointPhysical.x,
+						calculatedPathPointPhysical.y,
 					);
-					ctx.lineTo(calculatedPathPointPhysical.x, calculatedPathPointPhysical.y);
-					let frame = pageState?.nodeFrames.find(
-						(nf) =>
-							AreNodeFrameDetailsEqual(nf.node_deets, {
-								node_type: NodeType.PathPoint,
-								parent_node_guid: element.guid,
-								node_parent_index: index,
-								node_index: i
-							})
+					let frame = pageState?.nodeFrames.find((nf) =>
+						AreNodeFrameDetailsEqual(nf.node_deets, {
+							node_type: NodeType.PathPoint,
+							parent_node_guid: element.guid,
+							node_parent_index: index,
+							node_index: i,
+						}),
 					);
 					if (
 						!frame ||
-						frame.physicalPosition.x !== calculatedPathPointPhysical.x ||
-						frame.physicalPosition.y !== calculatedPathPointPhysical.y
+						frame.physicalPosition.x !==
+							calculatedPathPointPhysical.x ||
+						frame.physicalPosition.y !==
+							calculatedPathPointPhysical.y
 					) {
 						appState.AddOrUpdatePageStateNodeFrame(pageId, {
 							node_deets: {
 								node_type: NodeType.PathPoint,
 								parent_node_guid: element.guid,
 								node_parent_index: index,
-								node_index: i
+								node_index: i,
 							},
 							physicalPosition: calculatedPathPointPhysical,
 							physicalTransformOrigin: { x: 0, y: 0 },
 							worldX: elementWorldX,
-							worldY: elementWorldY
+							worldY: elementWorldY,
 						});
 					}
 				}
 			} else if (
-				point.interpolation_type === RigPointInterpolationType.CubicBezierCurve &&
+				point.interpolation_type ===
+					RigPointInterpolationType.CubicBezierCurve &&
 				point.controls.length === 2
 			) {
 				//cubic bezier curve interpolation to the next point
@@ -584,69 +683,91 @@
 					let controlTwo = point.controls[1];
 					let controlPoint = {
 						x: point.point.x + control.x,
-						y: point.point.y + control.y
+						y: point.point.y + control.y,
 					};
 					let controlPointTwo = {
 						x: point.point.x + controlTwo.x,
-						y: point.point.y + controlTwo.y
+						y: point.point.y + controlTwo.y,
 					};
 					let calculatedPathPointVirtual: RigVector2 = {
 						x:
 							Math.pow(1 - timeStep, 3) * point.point.x +
-							3 * Math.pow(1 - timeStep, 2) * timeStep * controlPoint.x +
-							3 * (1 - timeStep) * Math.pow(timeStep, 2) * controlPointTwo.x +
+							3 *
+								Math.pow(1 - timeStep, 2) *
+								timeStep *
+								controlPoint.x +
+							3 *
+								(1 - timeStep) *
+								Math.pow(timeStep, 2) *
+								controlPointTwo.x +
 							Math.pow(timeStep, 3) * nextPoint.point.x,
 						y:
 							Math.pow(1 - timeStep, 3) * point.point.y +
-							3 * Math.pow(1 - timeStep, 2) * timeStep * controlPoint.y +
-							3 * (1 - timeStep) * Math.pow(timeStep, 2) * controlPointTwo.y +
-							Math.pow(timeStep, 3) * nextPoint.point.y
+							3 *
+								Math.pow(1 - timeStep, 2) *
+								timeStep *
+								controlPoint.y +
+							3 *
+								(1 - timeStep) *
+								Math.pow(timeStep, 2) *
+								controlPointTwo.y +
+							Math.pow(timeStep, 3) * nextPoint.point.y,
 					};
-					let calculatedPathPointPhysical = CalculatePhysicalPositionFromPhysicalPosition(
-						calculatedPathPointVirtual,
-						elementCalculatedPosition,
-						elementWorldX,
-						elementWorldY
+					let calculatedPathPointPhysical =
+						CalculatePhysicalPositionFromPhysicalPosition(
+							calculatedPathPointVirtual,
+							elementCalculatedPosition,
+							elementWorldX,
+							elementWorldY,
+						);
+					ctx.lineTo(
+						calculatedPathPointPhysical.x,
+						calculatedPathPointPhysical.y,
 					);
-					ctx.lineTo(calculatedPathPointPhysical.x, calculatedPathPointPhysical.y);
-					let frame = pageState?.nodeFrames.find(
-						(nf) =>
-							AreNodeFrameDetailsEqual(nf.node_deets, {
-								node_type: NodeType.PathPoint,
-								parent_node_guid: element.guid,
-								node_parent_index: index,
-								node_index: i
-							})
+					let frame = pageState?.nodeFrames.find((nf) =>
+						AreNodeFrameDetailsEqual(nf.node_deets, {
+							node_type: NodeType.PathPoint,
+							parent_node_guid: element.guid,
+							node_parent_index: index,
+							node_index: i,
+						}),
 					);
 					if (
 						!frame ||
-						frame.physicalPosition.x !== calculatedPathPointPhysical.x ||
-						frame.physicalPosition.y !== calculatedPathPointPhysical.y
+						frame.physicalPosition.x !==
+							calculatedPathPointPhysical.x ||
+						frame.physicalPosition.y !==
+							calculatedPathPointPhysical.y
 					) {
 						appState.AddOrUpdatePageStateNodeFrame(pageId, {
 							node_deets: {
 								node_type: NodeType.PathPoint,
 								parent_node_guid: element.guid,
 								node_parent_index: index,
-								node_index: i
+								node_index: i,
 							},
 							physicalPosition: calculatedPathPointPhysical,
 							physicalTransformOrigin: { x: 0, y: 0 },
 							worldX: elementWorldX,
-							worldY: elementWorldY
+							worldY: elementWorldY,
 						});
 					}
 				}
 			}
 		});
 		if (pageState) {
-			for (let frameIndex = pageState.nodeFrames.length - 1; frameIndex >= 0; frameIndex--) {
+			for (
+				let frameIndex = pageState.nodeFrames.length - 1;
+				frameIndex >= 0;
+				frameIndex--
+			) {
 				let details = pageState.nodeFrames[frameIndex].node_deets;
 				if (
 					details.node_type === SelectedNodeType.Point &&
 					details.parent_node_guid === element.guid &&
 					(details.node_index >= element.points.length ||
-						(details.node_index === element.points.length - 1 && !element.closed))
+						(details.node_index === element.points.length - 1 &&
+							!element.closed))
 				) {
 					pageState.nodeFrames.splice(frameIndex, 1);
 					continue;
@@ -671,8 +792,10 @@
 					segment.controls !== undefined &&
 					segment.controls.length > 0 &&
 					segment.controls.length <= 2 &&
-					segment.interpolation_type !== RigPointInterpolationType.Linear;
-				if (!isActivePathPoint) pageState.nodeFrames.splice(frameIndex, 1);
+					segment.interpolation_type !==
+						RigPointInterpolationType.Linear;
+				if (!isActivePathPoint)
+					pageState.nodeFrames.splice(frameIndex, 1);
 			}
 		}
 		if (element.closed) ctx.closePath();
@@ -695,18 +818,19 @@
 					pointIndex === selectedNode.node_index)
 			) {
 				ctx.beginPath();
-				let calculatedPointPosition = CalculatePhysicalPositionFromPhysicalPosition(
-					point.point,
-					elementCalculatedPosition,
-					elementWorldX,
-					elementWorldY
-				);
+				let calculatedPointPosition =
+					CalculatePhysicalPositionFromPhysicalPosition(
+						point.point,
+						elementCalculatedPosition,
+						elementWorldX,
+						elementWorldY,
+					);
 				ctx.arc(
 					calculatedPointPosition.x,
 					calculatedPointPosition.y,
 					element.points_radius * scaleUnit,
 					0,
-					360
+					360,
 				);
 				ctx.closePath();
 				ctx.fillStyle = element.points_color;
@@ -719,11 +843,16 @@
 					pointIndex === selectedNode.node_index
 				) {
 					if (
-						calculatedPointPosition.x !== pageState.selectedNodePhysicalPosition?.x ||
-						calculatedPointPosition.y !== pageState.selectedNodePhysicalPosition.y
+						calculatedPointPosition.x !==
+							pageState.selectedNodePhysicalPosition?.x ||
+						calculatedPointPosition.y !==
+							pageState.selectedNodePhysicalPosition.y
 					) {
-						console.log('up 1');
-						appState.UpdatePageStateSelectedNodePhysicalPosition(pageId, calculatedPointPosition);
+						console.log("up 1");
+						appState.UpdatePageStateSelectedNodePhysicalPosition(
+							pageId,
+							calculatedPointPosition,
+						);
 					}
 				}
 			}
@@ -740,47 +869,52 @@
 						(pageState.visualEditorEnabled &&
 							isParentElement &&
 							isParentPoint &&
-							selectedNode?.node_type === SelectedNodeType.ControlPoint &&
+							selectedNode?.node_type ===
+								SelectedNodeType.ControlPoint &&
 							controlIndex === selectedNode.node_index))
 				) {
 					ctx.beginPath();
 					let controlPoint = {
 						x: point.point.x + control.x,
-						y: point.point.y + control.y
+						y: point.point.y + control.y,
 					};
-					let calculatedControlPointPhysical = CalculatePhysicalPositionFromPhysicalPosition(
-						controlPoint,
-						elementCalculatedPosition,
-						elementWorldX,
-						elementWorldY
-					);
+					let calculatedControlPointPhysical =
+						CalculatePhysicalPositionFromPhysicalPosition(
+							controlPoint,
+							elementCalculatedPosition,
+							elementWorldX,
+							elementWorldY,
+						);
 
 					ctx.arc(
 						calculatedControlPointPhysical.x,
 						calculatedControlPointPhysical.y,
 						point.control_point_radius * scaleUnit,
 						0,
-						360
+						360,
 					);
 					ctx.closePath();
 					ctx.fillStyle = point.control_point_color;
 					ctx.fill();
 
 					if (
-						selectedNode?.node_type === SelectedNodeType.ControlPoint &&
+						selectedNode?.node_type ===
+							SelectedNodeType.ControlPoint &&
 						controlIndex === selectedNode.node_index &&
 						pageState.visualEditorEnabled &&
 						isParentElement &&
 						isParentPoint
 					) {
 						if (
-							pageState.selectedNodePhysicalPosition?.x !== calculatedControlPointPhysical.x ||
-							pageState.selectedNodePhysicalPosition.y !== calculatedControlPointPhysical.y
+							pageState.selectedNodePhysicalPosition?.x !==
+								calculatedControlPointPhysical.x ||
+							pageState.selectedNodePhysicalPosition.y !==
+								calculatedControlPointPhysical.y
 						) {
 							//if I don't check whether or not it is different, then it just updates forever and causes an update loop
 							appState.UpdatePageStateSelectedNodePhysicalPosition(
 								pageId,
-								calculatedControlPointPhysical
+								calculatedControlPointPhysical,
 							);
 						}
 					}
@@ -792,7 +926,8 @@
 			if (
 				element.show_position_point ||
 				(pageState?.visualEditorEnabled &&
-					pageState.selectedNode?.node_type === SelectedNodeType.Element &&
+					pageState.selectedNode?.node_type ===
+						SelectedNodeType.Element &&
 					element.guid === pageState.selectedNode.node_guid)
 			) {
 				ctx.beginPath();
@@ -801,21 +936,27 @@
 					elementCalculatedPosition.y,
 					element.position_point_radius * scaleUnit,
 					0,
-					360
+					360,
 				);
 				ctx.closePath();
 				ctx.fillStyle = element.position_point_color;
 				ctx.fill();
 				if (
 					pageState?.visualEditorEnabled &&
-					pageState.selectedNode?.node_type === SelectedNodeType.Element &&
+					pageState.selectedNode?.node_type ===
+						SelectedNodeType.Element &&
 					element.guid === pageState.selectedNode.node_guid
 				) {
 					if (
-						elementCalculatedPosition.x !== pageState.selectedNodePhysicalPosition?.x ||
-						elementCalculatedPosition.y !== pageState.selectedNodePhysicalPosition.y
+						elementCalculatedPosition.x !==
+							pageState.selectedNodePhysicalPosition?.x ||
+						elementCalculatedPosition.y !==
+							pageState.selectedNodePhysicalPosition.y
 					) {
-						appState.UpdatePageStateSelectedNodePhysicalPosition(pageId, elementCalculatedPosition);
+						appState.UpdatePageStateSelectedNodePhysicalPosition(
+							pageId,
+							elementCalculatedPosition,
+						);
 					}
 				}
 			}
@@ -826,7 +967,7 @@
 					elementCalculatedOrigin.y,
 					element.origin_point_radius * scaleUnit,
 					0,
-					360
+					360,
 				);
 				ctx.closePath();
 				ctx.fillStyle = element.origin_point_color;
@@ -836,40 +977,48 @@
 	}
 	function Draw() {
 		frameId = requestAnimationFrame(Draw);
-		const ctx = canvas.getContext('2d');
+		const ctx = canvas.getContext("2d");
 		if (!rigObject || !ctx) return;
 
 		displayOrigin = {
 			x: displayWidth / 2,
-			y: displayHeight / 2
+			y: displayHeight / 2,
 		};
 		displayShortestSide = Math.min(displayWidth, displayHeight);
 		scaleUnit = displayShortestSide / 200; //fixed "grid" of 200x200 "pixels" -100 <-> +100
 		let virtualRigCenter: RigVector2 = {
 			x: rigObject.offsets.position.x + rigObject.transforms.position.x,
-			y: rigObject.offsets.position.y + rigObject.transforms.position.y
+			y: rigObject.offsets.position.y + rigObject.transforms.position.y,
 		};
 		let physicalRigCenter: RigVector2 = {
 			x: displayOrigin.x + virtualRigCenter.x * scaleUnit,
-			y: displayOrigin.y + virtualRigCenter.y * scaleUnit
+			y: displayOrigin.y + virtualRigCenter.y * scaleUnit,
 		};
 
 		ctx.lineWidth = 1;
 		ctx.clearRect(0, 0, displayWidth, displayHeight);
 		ctx.beginPath();
-		ctx.arc(displayWidth / 2, displayHeight / 2, 100 * scaleUnit, 0, Math.PI * 2);
+		ctx.arc(
+			displayWidth / 2,
+			displayHeight / 2,
+			100 * scaleUnit,
+			0,
+			Math.PI * 2,
+		);
 		ctx.closePath();
-		ctx.strokeStyle = '#000000';
-		ctx.fillStyle = '#000000';
+		ctx.strokeStyle = "#000000";
+		ctx.fillStyle = "#000000";
 		ctx.fill();
 		ctx.stroke();
 
-		let totalRigRotation = rigObject.offsets.rotation + rigObject.transforms.rotation;
+		let totalRigRotation =
+			rigObject.offsets.rotation + rigObject.transforms.rotation;
 		let rigScale: RigVector2 = {
 			x: rigObject.offsets.scale.x * rigObject.transforms.scale.x,
-			y: rigObject.offsets.scale.y * rigObject.transforms.scale.y
+			y: rigObject.offsets.scale.y * rigObject.transforms.scale.y,
 		};
-		let totalRigRotationTwo = rigObject.offsets.rotation_two + rigObject.transforms.rotation_two;
+		let totalRigRotationTwo =
+			rigObject.offsets.rotation_two + rigObject.transforms.rotation_two;
 		let rigXAxis: RigVector2 = { x: 1, y: 0 };
 		let rigYAxis: RigVector2 = { x: 0, y: 1 };
 		rigXAxis = RotatePhysicalPoint(rigXAxis, totalRigRotation);
@@ -880,7 +1029,8 @@
 		rigYAxis = RotatePhysicalPoint(rigYAxis, totalRigRotationTwo);
 
 		if (
-			(!pageState?.disableAllDebugOptions && rigObject.show_position_point) ||
+			(!pageState?.disableAllDebugOptions &&
+				rigObject.show_position_point) ||
 			(pageState?.visualEditorEnabled &&
 				pageState.selectedNode?.node_type === SelectedNodeType.Root)
 		) {
@@ -890,7 +1040,7 @@
 				physicalRigCenter.y,
 				rigObject.position_point_radius * scaleUnit,
 				0,
-				360
+				360,
 			);
 			ctx.closePath();
 			ctx.fillStyle = rigObject.position_point_color;
@@ -900,10 +1050,15 @@
 				pageState.selectedNode?.node_type === SelectedNodeType.Root
 			) {
 				if (
-					physicalRigCenter.x !== pageState.selectedNodePhysicalPosition?.x ||
-					physicalRigCenter.y !== pageState.selectedNodePhysicalPosition.y
+					physicalRigCenter.x !==
+						pageState.selectedNodePhysicalPosition?.x ||
+					physicalRigCenter.y !==
+						pageState.selectedNodePhysicalPosition.y
 				) {
-					appState.UpdatePageStateSelectedNodePhysicalPosition(pageId, physicalRigCenter);
+					appState.UpdatePageStateSelectedNodePhysicalPosition(
+						pageId,
+						physicalRigCenter,
+					);
 				}
 			}
 		}
@@ -912,19 +1067,31 @@
 			if (item.type === RigLayeringOrderNodeType.Group) {
 				let group = rigObject.groups.find((g) => g.id === item.id);
 				if (!group || !pageState) return;
-				if (!group.visible || pageState.hideAllGroups || pageState.hideAllElements) return;
+				if (
+					!group.visible ||
+					pageState.hideAllGroups ||
+					pageState.hideAllElements
+				)
+					return;
 
-				let groupRotation = group.offsets.rotation + group.transforms.rotation;
+				let groupRotation =
+					group.offsets.rotation + group.transforms.rotation;
 				let groupScale: RigVector2 = {
 					x: group.offsets.scale.x * group.transforms.scale.x,
-					y: group.offsets.scale.y * group.transforms.scale.y
+					y: group.offsets.scale.y * group.transforms.scale.y,
 				};
-				let groupRotationTwo = group.offsets.rotation_two + group.transforms.rotation_two;
+				let groupRotationTwo =
+					group.offsets.rotation_two + group.transforms.rotation_two;
 
-				let groupCalculatedPosition = CalculatePhysicalPositionFromRigCenter({
-					x: group.offsets.position.x + group.transforms.position.x,
-					y: group.offsets.position.y + group.transforms.position.y
-				});
+				let groupCalculatedPosition =
+					CalculatePhysicalPositionFromRigCenter({
+						x:
+							group.offsets.position.x +
+							group.transforms.position.x,
+						y:
+							group.offsets.position.y +
+							group.transforms.position.y,
+					});
 
 				let groupXAxis = { x: 1, y: 0 };
 				let groupYAxis = { x: 0, y: 1 };
@@ -936,16 +1103,17 @@
 				groupYAxis = RotatePhysicalPoint(groupYAxis, groupRotationTwo);
 
 				//calculate the group transform_origin separately
-				let calculatedGroupOrigin = CalculatePhysicalPositionFromRigCenter({
-					x:
-						group.offsets.position.x +
-						group.transforms.position.x +
-						group.offsets.transform_origin.x,
-					y:
-						group.offsets.position.y +
-						group.transforms.position.y +
-						group.offsets.transform_origin.y
-				});
+				let calculatedGroupOrigin =
+					CalculatePhysicalPositionFromRigCenter({
+						x:
+							group.offsets.position.x +
+							group.transforms.position.x +
+							group.offsets.transform_origin.x,
+						y:
+							group.offsets.position.y +
+							group.transforms.position.y +
+							group.offsets.transform_origin.y,
+					});
 
 				//final group position calculated
 				groupCalculatedPosition = CalculatePointPositionWithParams(
@@ -953,58 +1121,80 @@
 					groupCalculatedPosition,
 					groupRotation,
 					groupScale,
-					groupRotationTwo
+					groupRotationTwo,
 				);
 
 				//apply rig transforms to origin
 				calculatedGroupOrigin.x -= physicalRigCenter.x;
 				calculatedGroupOrigin.y -= physicalRigCenter.y;
-				calculatedGroupOrigin = RotatePhysicalPoint(calculatedGroupOrigin, totalRigRotation);
-				calculatedGroupOrigin = ScalePhysicalPoint(calculatedGroupOrigin, rigScale);
-				calculatedGroupOrigin = RotatePhysicalPoint(calculatedGroupOrigin, totalRigRotationTwo);
+				calculatedGroupOrigin = RotatePhysicalPoint(
+					calculatedGroupOrigin,
+					totalRigRotation,
+				);
+				calculatedGroupOrigin = ScalePhysicalPoint(
+					calculatedGroupOrigin,
+					rigScale,
+				);
+				calculatedGroupOrigin = RotatePhysicalPoint(
+					calculatedGroupOrigin,
+					totalRigRotationTwo,
+				);
 				calculatedGroupOrigin.x += physicalRigCenter.x;
 				calculatedGroupOrigin.y += physicalRigCenter.y;
 				//Apply all of the rig "total" values to the group
 				groupCalculatedPosition.x -= physicalRigCenter.x;
 				groupCalculatedPosition.y -= physicalRigCenter.y;
-				groupCalculatedPosition = RotatePhysicalPoint(groupCalculatedPosition, totalRigRotation); //rotate the groups physical position with the rigs total rotation
-				groupCalculatedPosition = ScalePhysicalPoint(groupCalculatedPosition, {
-					x: rigObject.offsets.scale.x * rigObject.transforms.scale.x,
-					y: rigObject.offsets.scale.y * rigObject.transforms.scale.y
-				});
-				groupCalculatedPosition = RotatePhysicalPoint(groupCalculatedPosition, totalRigRotationTwo);
+				groupCalculatedPosition = RotatePhysicalPoint(
+					groupCalculatedPosition,
+					totalRigRotation,
+				); //rotate the groups physical position with the rigs total rotation
+				groupCalculatedPosition = ScalePhysicalPoint(
+					groupCalculatedPosition,
+					{
+						x:
+							rigObject.offsets.scale.x *
+							rigObject.transforms.scale.x,
+						y:
+							rigObject.offsets.scale.y *
+							rigObject.transforms.scale.y,
+					},
+				);
+				groupCalculatedPosition = RotatePhysicalPoint(
+					groupCalculatedPosition,
+					totalRigRotationTwo,
+				);
 				groupCalculatedPosition.x += physicalRigCenter.x;
 				groupCalculatedPosition.y += physicalRigCenter.y;
 				const groupWorldX = {
 					x: rigXAxis.x * groupXAxis.x + rigYAxis.x * groupXAxis.y,
-					y: rigXAxis.y * groupXAxis.x + rigYAxis.y * groupXAxis.y
+					y: rigXAxis.y * groupXAxis.x + rigYAxis.y * groupXAxis.y,
 				};
 				const groupWorldY = {
 					x: rigXAxis.x * groupYAxis.x + rigYAxis.x * groupYAxis.y,
-					y: rigXAxis.y * groupYAxis.x + rigYAxis.y * groupYAxis.y
+					y: rigXAxis.y * groupYAxis.x + rigYAxis.y * groupYAxis.y,
 				};
 
-				let pointFrame = pageState?.nodeFrames.find(
-					(n) =>
-						AreNodeFrameDetailsEqual(n.node_deets, {
-							node_type: SelectedNodeType.Group,
-							node_guid: group.guid
-						})
+				let pointFrame = pageState?.nodeFrames.find((n) =>
+					AreNodeFrameDetailsEqual(n.node_deets, {
+						node_type: SelectedNodeType.Group,
+						node_guid: group.guid,
+					}),
 				);
 				if (
 					!pointFrame ||
-					pointFrame.physicalPosition.x !== groupCalculatedPosition.x ||
+					pointFrame.physicalPosition.x !==
+						groupCalculatedPosition.x ||
 					pointFrame.physicalPosition.y !== groupCalculatedPosition.y
 				) {
 					appState.AddOrUpdatePageStateNodeFrame(pageId, {
 						node_deets: {
 							node_type: SelectedNodeType.Group,
-							node_guid: group.guid
+							node_guid: group.guid,
 						},
 						physicalPosition: groupCalculatedPosition,
 						physicalTransformOrigin: physicalRigCenter,
 						worldX: groupWorldX,
-						worldY: groupWorldY
+						worldY: groupWorldY,
 					});
 				}
 
@@ -1012,14 +1202,24 @@
 					.filter((e) => e.group_id === group.id)
 					.slice()
 					.forEach((element, elementIndex) => {
-						DrawElement(element, groupCalculatedPosition, groupWorldX, groupWorldY);
+						DrawElement(
+							element,
+							groupCalculatedPosition,
+							groupWorldX,
+							groupWorldY,
+						);
 					});
 
-				if (!pageState.disableAllDebugOptions && group.visible && !pageState.hideAllGroups) {
+				if (
+					!pageState.disableAllDebugOptions &&
+					group.visible &&
+					!pageState.hideAllGroups
+				) {
 					if (
 						group.show_position_point ||
 						(pageState?.visualEditorEnabled &&
-							pageState.selectedNode?.node_type === SelectedNodeType.Group &&
+							pageState.selectedNode?.node_type ===
+								SelectedNodeType.Group &&
 							group.guid === pageState.selectedNode.node_guid)
 					) {
 						ctx.beginPath();
@@ -1028,7 +1228,7 @@
 							groupCalculatedPosition.y,
 							group.position_point_radius * scaleUnit,
 							0,
-							360
+							360,
 						);
 						ctx.closePath();
 						ctx.fillStyle = group.position_point_color;
@@ -1041,7 +1241,7 @@
 							calculatedGroupOrigin.y,
 							group.origin_point_radius * scaleUnit,
 							0,
-							360
+							360,
 						);
 						ctx.closePath();
 						ctx.fillStyle = group.origin_point_color;
@@ -1051,19 +1251,27 @@
 
 				if (
 					pageState?.visualEditorEnabled &&
-					pageState.selectedNode?.node_type === SelectedNodeType.Group &&
+					pageState.selectedNode?.node_type ===
+						SelectedNodeType.Group &&
 					group.guid === pageState.selectedNode.node_guid
 				) {
 					if (
 						!pageState.selectedNodePhysicalPosition ||
-						groupCalculatedPosition.x !== pageState.selectedNodePhysicalPosition.x ||
-						groupCalculatedPosition.y !== pageState.selectedNodePhysicalPosition.y
+						groupCalculatedPosition.x !==
+							pageState.selectedNodePhysicalPosition.x ||
+						groupCalculatedPosition.y !==
+							pageState.selectedNodePhysicalPosition.y
 					) {
-						appState.UpdatePageStateSelectedNodePhysicalPosition(pageId, groupCalculatedPosition);
+						appState.UpdatePageStateSelectedNodePhysicalPosition(
+							pageId,
+							groupCalculatedPosition,
+						);
 					}
 				}
 			} else if (item.type === RigLayeringOrderNodeType.Element) {
-				let elementIndex = rigObject.elements.findIndex((e) => e.name === item.id);
+				let elementIndex = rigObject.elements.findIndex(
+					(e) => e.name === item.id,
+				);
 				let element = rigObject.elements[elementIndex];
 				if (!element) return;
 				DrawElement(element, physicalRigCenter, rigXAxis, rigYAxis);
@@ -1103,7 +1311,8 @@
 		) {
 			if (
 				pageState.selectedNode?.node_type === SelectedNodeType.Point ||
-				pageState.selectedNode?.node_type === SelectedNodeType.ControlPoint ||
+				pageState.selectedNode?.node_type ===
+					SelectedNodeType.ControlPoint ||
 				currentVisualEditorTool === VisualEditorTools.MOVE
 			) {
 				if (!pageState.selectedNodePhysicalPosition) return;
@@ -1114,8 +1323,14 @@
 			switch (currentVisualEditorTool) {
 				case VisualEditorTools.ALL:
 					DrawMoveTool(pageState.selectedNodePhysicalPosition, true);
-					DrawRotateTool(pageState.selectedNodePhysicalPosition, false);
-					DrawScaleTool(pageState.selectedNodePhysicalPosition, false);
+					DrawRotateTool(
+						pageState.selectedNodePhysicalPosition,
+						false,
+					);
+					DrawScaleTool(
+						pageState.selectedNodePhysicalPosition,
+						false,
+					);
 					break;
 				case VisualEditorTools.MOVE:
 					DrawMoveTool(pageState.selectedNodePhysicalPosition);
@@ -1137,17 +1352,18 @@
 		//save preview render to rigObject on every change
 		const rigPosition = $state.snapshot(rigObject);
 		if (rigObject) {
-			if (canvasDataUrlDebounceTimer) clearTimeout(canvasDataUrlDebounceTimer);
+			if (canvasDataUrlDebounceTimer)
+				clearTimeout(canvasDataUrlDebounceTimer);
 			canvasDataUrlDebounceTimer = setTimeout(() => {
 				rigObject.previewRender = canvas.toDataURL();
-				console.log('Saved rig preview');
+				console.log("Saved rig preview");
 			}, 1000);
 		}
 	});
 
 	$effect(() => {
 		if (!canvas || !rigObject) return;
-		const ctx = canvas.getContext('2d');
+		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 
 		let VisualEditorDragStarted = function (e: MouseEvent) {
@@ -1157,7 +1373,7 @@
 				let canvasBoundingRect = canvas.getBoundingClientRect();
 				let cursorPhysicalPosition: RigVector2 = {
 					x: e.clientX - canvasBoundingRect.left,
-					y: e.clientY - canvasBoundingRect.top
+					y: e.clientY - canvasBoundingRect.top,
 				};
 				cursorStartPosition = cursorPhysicalPosition;
 
@@ -1165,49 +1381,81 @@
 					pageState.selectedNodePhysicalPosition = { x: 0, y: 0 };
 
 				let isCursorInFreeMoveSquare =
-					cursorPhysicalPosition.x >= pageState.selectedNodePhysicalPosition.x - absoluteBoxStep && //cursor.x >= box_left
-					cursorPhysicalPosition.x <= pageState.selectedNodePhysicalPosition.x + absoluteBoxStep && //cursor.x <= box_right
-					cursorPhysicalPosition.y >= pageState.selectedNodePhysicalPosition.y - absoluteBoxStep && //cursor.y >= box_top
-					cursorPhysicalPosition.y <= pageState.selectedNodePhysicalPosition.y + absoluteBoxStep; //cursor.y <= box_bottom
+					cursorPhysicalPosition.x >=
+						pageState.selectedNodePhysicalPosition.x -
+							absoluteBoxStep && //cursor.x >= box_left
+					cursorPhysicalPosition.x <=
+						pageState.selectedNodePhysicalPosition.x +
+							absoluteBoxStep && //cursor.x <= box_right
+					cursorPhysicalPosition.y >=
+						pageState.selectedNodePhysicalPosition.y -
+							absoluteBoxStep && //cursor.y >= box_top
+					cursorPhysicalPosition.y <=
+						pageState.selectedNodePhysicalPosition.y +
+							absoluteBoxStep; //cursor.y <= box_bottom
 
 				let isCursorInXAxisArrow =
-					cursorPhysicalPosition.x > pageState.selectedNodePhysicalPosition.x + absoluteBoxStep && //on right side of free move box (> to prevent overlapping)
+					cursorPhysicalPosition.x >
+						pageState.selectedNodePhysicalPosition.x +
+							absoluteBoxStep && //on right side of free move box (> to prevent overlapping)
 					cursorPhysicalPosition.x <=
 						pageState.selectedNodePhysicalPosition.x +
 							absoluteBoxStep +
 							absoluteLineLength +
 							absoluteArrowSideLength && //left of the very tip of the arrow
-					cursorPhysicalPosition.y >= pageState.selectedNodePhysicalPosition.y - absoluteBoxStep && // below the top of the free move box
-					cursorPhysicalPosition.y <= pageState.selectedNodePhysicalPosition.y + absoluteBoxStep; // above the bottom of the free move box
+					cursorPhysicalPosition.y >=
+						pageState.selectedNodePhysicalPosition.y -
+							absoluteBoxStep && // below the top of the free move box
+					cursorPhysicalPosition.y <=
+						pageState.selectedNodePhysicalPosition.y +
+							absoluteBoxStep; // above the bottom of the free move box
 
 				let isCursorInYAxisArrow =
-					cursorPhysicalPosition.x >= pageState.selectedNodePhysicalPosition.x - absoluteBoxStep && //cursor.x > left of free move box
-					cursorPhysicalPosition.x <= pageState.selectedNodePhysicalPosition.x + absoluteBoxStep && // cursor.x < right of free move box
-					cursorPhysicalPosition.y < pageState.selectedNodePhysicalPosition.y - absoluteBoxStep && // cursor.y above top of free move box
+					cursorPhysicalPosition.x >=
+						pageState.selectedNodePhysicalPosition.x -
+							absoluteBoxStep && //cursor.x > left of free move box
+					cursorPhysicalPosition.x <=
+						pageState.selectedNodePhysicalPosition.x +
+							absoluteBoxStep && // cursor.x < right of free move box
+					cursorPhysicalPosition.y <
+						pageState.selectedNodePhysicalPosition.y -
+							absoluteBoxStep && // cursor.y above top of free move box
 					cursorPhysicalPosition.y >=
 						pageState.selectedNodePhysicalPosition.y -
 							absoluteBoxStep -
 							absoluteLineLength -
 							absoluteArrowSideLength; // cursor.y below tip of y axis arrow
 
-				function getDistanceBetweenTwoPoints(point: RigVector2, point_two: RigVector2): number {
-					return Math.sqrt(Math.pow(point_two.x - point.x, 2) + Math.pow(point_two.y - point.y, 2));
+				function getDistanceBetweenTwoPoints(
+					point: RigVector2,
+					point_two: RigVector2,
+				): number {
+					return Math.sqrt(
+						Math.pow(point_two.x - point.x, 2) +
+							Math.pow(point_two.y - point.y, 2),
+					);
 				}
 				let distanceFromCenter = getDistanceBetweenTwoPoints(
 					cursorPhysicalPosition,
-					pageState.selectedNodePhysicalPosition
+					pageState.selectedNodePhysicalPosition,
 				);
 				let rotationCircleRadius =
 					currentVisualEditorTool === VisualEditorTools.ROTATE
 						? absoluteRotationCircleRadius / 3
 						: absoluteRotationCircleRadius;
 				let rotationCircleMaxDistance =
-					(currentVisualEditorTool === VisualEditorTools.ROTATE ? 3 : 1.5) * scaleUnit;
+					(currentVisualEditorTool === VisualEditorTools.ROTATE
+						? 3
+						: 1.5) * scaleUnit;
 				let rotationCircleMinDistance =
-					(currentVisualEditorTool === VisualEditorTools.ROTATE ? -2 : -2) * scaleUnit;
+					(currentVisualEditorTool === VisualEditorTools.ROTATE
+						? -2
+						: -2) * scaleUnit;
 				let isCursorInRotationCircle = //pain in my fucking ass trying to hone in the distance values.
-					distanceFromCenter <= rotationCircleRadius + rotationCircleMaxDistance &&
-					distanceFromCenter > rotationCircleRadius + rotationCircleMinDistance;
+					distanceFromCenter <=
+						rotationCircleRadius + rotationCircleMaxDistance &&
+					distanceFromCenter >
+						rotationCircleRadius + rotationCircleMinDistance;
 
 				//console.log(isCursorInRotationCircle, distanceFromCenter, rotationCircleMaxDistance, rotationCircleMinDistance, rotationCircleRadius);
 
@@ -1217,25 +1465,35 @@
 						: absoluteRotationTwoCircleRadius;
 
 				let rotationTwoCircleMaxDistance =
-					(currentVisualEditorTool === VisualEditorTools.ROTATE ? 3 : 2) * scaleUnit;
+					(currentVisualEditorTool === VisualEditorTools.ROTATE
+						? 3
+						: 2) * scaleUnit;
 				let rotationTwoCircleMinDistance =
-					(currentVisualEditorTool === VisualEditorTools.ROTATE ? -1 : -1) * scaleUnit;
+					(currentVisualEditorTool === VisualEditorTools.ROTATE
+						? -1
+						: -1) * scaleUnit;
 
 				let isCursorInRotationTwoCircle =
-					distanceFromCenter <= rotationTwoCircleRadius + rotationTwoCircleMaxDistance &&
-					distanceFromCenter > rotationTwoCircleRadius + rotationTwoCircleMinDistance;
+					distanceFromCenter <=
+						rotationTwoCircleRadius +
+							rotationTwoCircleMaxDistance &&
+					distanceFromCenter >
+						rotationTwoCircleRadius + rotationTwoCircleMinDistance;
 
 				//console.log(isCursorInRotationTwoCircle, distanceFromCenter, rotationTwoCircleMaxDistance, rotationTwoCircleMinDistance, rotationTwoCircleRadius);
 
 				let scaleArrowDistance =
-					pageState.currentVisualEditorTool === VisualEditorTools.SCALE
+					pageState.currentVisualEditorTool ===
+					VisualEditorTools.SCALE
 						? absoluteScaleArrowDistance / 3
 						: absoluteScaleArrowDistance;
 				let isCursorInScaleYAxisArrow =
 					cursorPhysicalPosition.x >=
-						pageState.selectedNodePhysicalPosition.x - absoluteScaleArrowSideLength &&
+						pageState.selectedNodePhysicalPosition.x -
+							absoluteScaleArrowSideLength &&
 					cursorPhysicalPosition.x <=
-						pageState.selectedNodePhysicalPosition.x + absoluteScaleArrowSideLength &&
+						pageState.selectedNodePhysicalPosition.x +
+							absoluteScaleArrowSideLength &&
 					cursorPhysicalPosition.y >=
 						pageState.selectedNodePhysicalPosition.y -
 							scaleArrowDistance -
@@ -1255,20 +1513,27 @@
 							scaleArrowDistance -
 							absoluteScaleArrowSideLength &&
 					cursorPhysicalPosition.y <=
-						pageState.selectedNodePhysicalPosition.y + absoluteScaleArrowSideLength &&
+						pageState.selectedNodePhysicalPosition.y +
+							absoluteScaleArrowSideLength &&
 					cursorPhysicalPosition.y >=
-						pageState.selectedNodePhysicalPosition.y - absoluteScaleArrowSideLength;
+						pageState.selectedNodePhysicalPosition.y -
+							absoluteScaleArrowSideLength;
 
 				function setGrabOffset() {
 					grabOffset = {
-						x: (pageState?.selectedNodePhysicalPosition?.x ?? 0) - cursorPhysicalPosition.x,
-						y: (pageState?.selectedNodePhysicalPosition?.y ?? 0) - cursorPhysicalPosition.y
+						x:
+							(pageState?.selectedNodePhysicalPosition?.x ?? 0) -
+							cursorPhysicalPosition.x,
+						y:
+							(pageState?.selectedNodePhysicalPosition?.y ?? 0) -
+							cursorPhysicalPosition.y,
 					};
 				}
 
 				/*MOVE TOOL STUFF/ALL TOOL*/
 				if (
-					(isCursorInFreeMoveSquare && currentVisualEditorTool === VisualEditorTools.MOVE) ||
+					(isCursorInFreeMoveSquare &&
+						currentVisualEditorTool === VisualEditorTools.MOVE) ||
 					currentVisualEditorTool === VisualEditorTools.ALL
 				) {
 					//console.log('Drag Started');
@@ -1280,7 +1545,8 @@
 				}
 
 				if (
-					(isCursorInXAxisArrow && currentVisualEditorTool === VisualEditorTools.MOVE) ||
+					(isCursorInXAxisArrow &&
+						currentVisualEditorTool === VisualEditorTools.MOVE) ||
 					currentVisualEditorTool === VisualEditorTools.ALL
 				) {
 					setGrabOffset();
@@ -1291,7 +1557,8 @@
 				}
 
 				if (
-					(isCursorInYAxisArrow && currentVisualEditorTool === VisualEditorTools.MOVE) ||
+					(isCursorInYAxisArrow &&
+						currentVisualEditorTool === VisualEditorTools.MOVE) ||
 					currentVisualEditorTool === VisualEditorTools.ALL
 				) {
 					setGrabOffset();
@@ -1302,7 +1569,8 @@
 				}
 
 				if (
-					((isCursorInRotationCircle || isCursorInRotationTwoCircle) &&
+					((isCursorInRotationCircle ||
+						isCursorInRotationTwoCircle) &&
 						currentVisualEditorTool === VisualEditorTools.ROTATE) ||
 					currentVisualEditorTool === VisualEditorTools.ALL
 				) {
@@ -1311,7 +1579,7 @@
 					isRotating = true;
 					lockHorizontal = false;
 					lockVertical = false;
-					rotationCircle = isCursorInRotationCircle ? 'One' : 'Two';
+					rotationCircle = isCursorInRotationCircle ? "One" : "Two";
 				}
 
 				if (
@@ -1325,34 +1593,41 @@
 					isScaling = true;
 					lockHorizontal = false;
 					lockVertical = false;
-					scalingAxis = isCursorInScaleYAxisArrow ? 'Y' : 'X';
+					scalingAxis = isCursorInScaleYAxisArrow ? "Y" : "X";
 				}
 
-				/*ROTATE TOOL STUFF/ALL TOOL*/
-
-				if (pageState.currentVisualEditorTool === VisualEditorTools.SELECT) {
+				if (
+					pageState.currentVisualEditorTool ===
+					VisualEditorTools.SELECT
+				) {
 					rigObject.layering_order.forEach((lo, loIndex) => {
 						if (lo.type === RigLayeringOrderNodeType.Element) {
-							let element = rigObject.elements.find((e) => e.name === lo.id);
-							if (!element) return;
-							let elementPointsNodeFrames = pageState.nodeFrames.filter(
-								(nf) =>
-									(nf.node_deets.node_type === SelectedNodeType.Point ||
-										nf.node_deets.node_type === NodeType.PathPoint) &&
-									nf.node_deets.parent_node_guid === element.guid
+							let element = rigObject.elements.find(
+								(e) => e.name === lo.id,
 							);
+							if (!element) return;
+							let elementPointsNodeFrames =
+								pageState.nodeFrames.filter(
+									(nf) =>
+										(nf.node_deets.node_type ===
+											SelectedNodeType.Point ||
+											nf.node_deets.node_type ===
+												NodeType.PathPoint) &&
+										nf.node_deets.parent_node_guid ===
+											element.guid,
+								);
 							if (
 								IsPhysicalPointWithinElement(
 									cursorPhysicalPosition,
 									elementPointsNodeFrames.map((pnf) => {
 										return pnf.physicalPosition;
-									})
+									}),
 								)
 							) {
 								//console.log("inside of element '" + lo.id + "'!");
 								appState.UpdatePageStateSelectedNode(pageId, {
 									node_type: SelectedNodeType.Element,
-									node_guid: element.guid
+									node_guid: element.guid,
 								});
 							} else {
 								//console.log("not inside of element '" + lo.id + "'!");
@@ -1369,38 +1644,82 @@
 								rigObject.elements
 									.filter((e) => e.group_id === lo.id)
 									.forEach((e, eIndex) => {
-										let elementNodeFrames = pageState.nodeFrames.filter(
-											(nf) =>
-												(nf.node_deets.node_type === SelectedNodeType.Point ||
-													nf.node_deets.node_type === NodeType.PathPoint) &&
-												nf.node_deets.parent_node_guid === e.guid
-										);
+										let elementNodeFrames =
+											pageState.nodeFrames.filter(
+												(nf) =>
+													(nf.node_deets.node_type ===
+														SelectedNodeType.Point ||
+														nf.node_deets
+															.node_type ===
+															NodeType.PathPoint) &&
+													nf.node_deets
+														.parent_node_guid ===
+														e.guid,
+											);
 										elementNodeFrames.forEach((nf) => {
 											//console.log($state.snapshot(nf));
-											if (nf.physicalPosition.x < mostLeftPoint)
-												mostLeftPoint = nf.physicalPosition.x;
-											if (nf.physicalPosition.x > mostRightPoint)
-												mostRightPoint = nf.physicalPosition.x;
-											if (nf.physicalPosition.y < highestPoint)
-												highestPoint = nf.physicalPosition.y;
-											if (nf.physicalPosition.y > lowestPoint) lowestPoint = nf.physicalPosition.y;
+											if (
+												nf.physicalPosition.x <
+												mostLeftPoint
+											)
+												mostLeftPoint =
+													nf.physicalPosition.x;
+											if (
+												nf.physicalPosition.x >
+												mostRightPoint
+											)
+												mostRightPoint =
+													nf.physicalPosition.x;
+											if (
+												nf.physicalPosition.y <
+												highestPoint
+											)
+												highestPoint =
+													nf.physicalPosition.y;
+											if (
+												nf.physicalPosition.y >
+												lowestPoint
+											)
+												lowestPoint =
+													nf.physicalPosition.y;
 										});
 									});
 								if (
-									IsPhysicalPointWithinElement(cursorPhysicalPosition, [
-										{ x: mostLeftPoint, y: lowestPoint }, //bottomLeft
-										{ x: mostLeftPoint, y: highestPoint }, //topLeft
-										{ x: mostRightPoint, y: highestPoint }, //topRight
-										{ x: mostRightPoint, y: lowestPoint } //bottomRight
-									])
+									IsPhysicalPointWithinElement(
+										cursorPhysicalPosition,
+										[
+											{
+												x: mostLeftPoint,
+												y: lowestPoint,
+											}, //bottomLeft
+											{
+												x: mostLeftPoint,
+												y: highestPoint,
+											}, //topLeft
+											{
+												x: mostRightPoint,
+												y: highestPoint,
+											}, //topRight
+											{
+												x: mostRightPoint,
+												y: lowestPoint,
+											}, //bottomRight
+										],
+									)
 								) {
 									//console.log("Cursor is inside of group '" + lo.id + "'!");
-									let group = rigObject.groups.find((g) => g.id === lo.id);
+									let group = rigObject.groups.find(
+										(g) => g.id === lo.id,
+									);
 									if (group) {
-										appState.UpdatePageStateSelectedNode(pageId, {
-											node_type: SelectedNodeType.Group,
-											node_guid: group.guid
-										});
+										appState.UpdatePageStateSelectedNode(
+											pageId,
+											{
+												node_type:
+													SelectedNodeType.Group,
+												node_guid: group.guid,
+											},
+										);
 									}
 								} else {
 									//console.log("Cursor is not inside of group '" + lo.id + "'!");
@@ -1410,25 +1729,37 @@
 								rigObject.elements
 									.filter((e) => e.group_id === lo.id)
 									.forEach((e, eIndex) => {
-										let elementPointsNodeFrames = pageState.nodeFrames.filter(
-											(nf) =>
-												(nf.node_deets.node_type === SelectedNodeType.Point ||
-													nf.node_deets.node_type === NodeType.PathPoint) &&
-												nf.node_deets.parent_node_guid === e.guid
-										);
+										let elementPointsNodeFrames =
+											pageState.nodeFrames.filter(
+												(nf) =>
+													(nf.node_deets.node_type ===
+														SelectedNodeType.Point ||
+														nf.node_deets
+															.node_type ===
+															NodeType.PathPoint) &&
+													nf.node_deets
+														.parent_node_guid ===
+														e.guid,
+											);
 										if (
 											IsPhysicalPointWithinElement(
 												cursorPhysicalPosition,
-												elementPointsNodeFrames.map((pnf) => {
-													return pnf.physicalPosition;
-												})
+												elementPointsNodeFrames.map(
+													(pnf) => {
+														return pnf.physicalPosition;
+													},
+												),
 											)
 										) {
 											//console.log("Cusor is inside of element '" + e.name + "'!");
-											appState.UpdatePageStateSelectedNode(pageId, {
-												node_type: SelectedNodeType.Element,
-												node_guid: e.guid
-											});
+											appState.UpdatePageStateSelectedNode(
+												pageId,
+												{
+													node_type:
+														SelectedNodeType.Element,
+													node_guid: e.guid,
+												},
+											);
 										} else {
 											//console.log("Cursor is not inside of element '" + e.name + "'!");
 										}
@@ -1448,24 +1779,28 @@
 			let canvasBoundingRect = canvas.getBoundingClientRect();
 			let cursorPhysicalPosition: RigVector2 = {
 				x: e.clientX - canvasBoundingRect.left,
-				y: e.clientY - canvasBoundingRect.top
+				y: e.clientY - canvasBoundingRect.top,
 			};
 			let virtualCursorPosition: RigVector2 = {
 				x: (cursorPhysicalPosition.x - displayWidth / 2) / scaleUnit,
-				y: (cursorPhysicalPosition.y - displayHeight / 2) / scaleUnit
+				y: (cursorPhysicalPosition.y - displayHeight / 2) / scaleUnit,
 			};
 			let fixedMouseVirtualPosition: RigVector2 = {
 				x: 0,
-				y: 0
+				y: 0,
 			};
 			if (!pageState) return;
 			let virtualRigCenter: RigVector2 = {
-				x: rigObject.offsets.position.x + rigObject.transforms.position.x,
-				y: rigObject.offsets.position.y + rigObject.transforms.position.y
+				x:
+					rigObject.offsets.position.x +
+					rigObject.transforms.position.x,
+				y:
+					rigObject.offsets.position.y +
+					rigObject.transforms.position.y,
 			};
 			let physicalRigCenter: RigVector2 = {
 				x: displayOrigin.x + virtualRigCenter.x * scaleUnit,
-				y: displayOrigin.y + virtualRigCenter.y * scaleUnit
+				y: displayOrigin.y + virtualRigCenter.y * scaleUnit,
 			};
 
 			switch (currentVisualEditorTool) {
@@ -1475,162 +1810,243 @@
 					switch (moveSelectedNode.node_type) {
 						case SelectedNodeType.Root:
 							if (lockHorizontal && !lockVertical) {
-								rigObject.offsets.position.x = virtualCursorPosition.x + grabOffset.x / scaleUnit;
+								rigObject.offsets.position.x =
+									virtualCursorPosition.x +
+									grabOffset.x / scaleUnit;
 							} else if (!lockHorizontal && lockVertical) {
-								rigObject.offsets.position.y = virtualCursorPosition.y + grabOffset.y / scaleUnit;
+								rigObject.offsets.position.y =
+									virtualCursorPosition.y +
+									grabOffset.y / scaleUnit;
 							} else {
 								rigObject.offsets.position = {
-									x: virtualCursorPosition.x + grabOffset.x / scaleUnit,
-									y: virtualCursorPosition.y + grabOffset.y / scaleUnit
+									x:
+										virtualCursorPosition.x +
+										grabOffset.x / scaleUnit,
+									y:
+										virtualCursorPosition.y +
+										grabOffset.y / scaleUnit,
 								};
 							}
 							break;
 						case SelectedNodeType.Group:
 							let selectedGroup = rigObject.groups.find(
-								(g) => g.guid === moveSelectedNode.node_guid
+								(g) => g.guid === moveSelectedNode.node_guid,
 							);
 							if (!selectedGroup) return;
 							cursorPhysicalPosition.x += grabOffset.x;
 							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition = CalculateNewPhysicalPositionWithParamsInversed(
-								physicalRigCenter,
-								cursorPhysicalPosition,
-								rigObject.offsets.rotation + rigObject.transforms.rotation,
-								{
-									x: rigObject.offsets.scale.x * rigObject.transforms.scale.x,
-									y: rigObject.offsets.scale.y * rigObject.transforms.scale.y
-								},
-								rigObject.offsets.rotation_two + rigObject.transforms.rotation_two
-							);
+							cursorPhysicalPosition =
+								CalculateNewPhysicalPositionWithParamsInversed(
+									physicalRigCenter,
+									cursorPhysicalPosition,
+									rigObject.offsets.rotation +
+										rigObject.transforms.rotation,
+									{
+										x:
+											rigObject.offsets.scale.x *
+											rigObject.transforms.scale.x,
+										y:
+											rigObject.offsets.scale.y *
+											rigObject.transforms.scale.y,
+									},
+									rigObject.offsets.rotation_two +
+										rigObject.transforms.rotation_two,
+								);
 							virtualCursorPosition = {
-								x: (cursorPhysicalPosition.x - displayWidth / 2) / scaleUnit,
-								y: (cursorPhysicalPosition.y - displayHeight / 2) / scaleUnit
+								x:
+									(cursorPhysicalPosition.x -
+										displayWidth / 2) /
+									scaleUnit,
+								y:
+									(cursorPhysicalPosition.y -
+										displayHeight / 2) /
+									scaleUnit,
 							};
 							fixedMouseVirtualPosition = {
-								x: virtualCursorPosition.x - rigObject.offsets.position.x,
-								y: virtualCursorPosition.y - rigObject.offsets.position.y
+								x:
+									virtualCursorPosition.x -
+									rigObject.offsets.position.x,
+								y:
+									virtualCursorPosition.y -
+									rigObject.offsets.position.y,
 							};
 							if (lockHorizontal && !lockVertical) {
-								selectedGroup.offsets.position.x = fixedMouseVirtualPosition.x;
+								selectedGroup.offsets.position.x =
+									fixedMouseVirtualPosition.x;
 							} else if (!lockHorizontal && lockVertical) {
-								selectedGroup.offsets.position.y = fixedMouseVirtualPosition.y;
+								selectedGroup.offsets.position.y =
+									fixedMouseVirtualPosition.y;
 							} else {
-								selectedGroup.offsets.position = fixedMouseVirtualPosition;
+								selectedGroup.offsets.position =
+									fixedMouseVirtualPosition;
 							}
 							break;
 						case SelectedNodeType.Element:
 							let selectedElement = rigObject.elements.find(
-								(e) => e.guid === moveSelectedNode.node_guid
+								(e) => e.guid === moveSelectedNode.node_guid,
 							);
 							if (!selectedElement) return;
 							let group = selectedElement.group_id
-								? rigObject.groups.find((g) => g.id === selectedElement.group_id)
+								? rigObject.groups.find(
+										(g) =>
+											g.id === selectedElement.group_id,
+									)
 								: null;
 
 							let groupNodeFrame = group
-								? pageState.nodeFrames.find(
-										(n) =>
-											AreNodeFrameDetailsEqual(n.node_deets, {
-												node_type: SelectedNodeType.Group,
-												node_guid: group.guid
-											})
+								? pageState.nodeFrames.find((n) =>
+										AreNodeFrameDetailsEqual(n.node_deets, {
+											node_type: SelectedNodeType.Group,
+											node_guid: group.guid,
+										}),
 									)
 								: null;
 							if (group && !groupNodeFrame) {
 								console.error(
-									"Element has group, but could not find group's NodeFrame inside of the pageState!"
+									"Element has group, but could not find group's NodeFrame inside of the pageState!",
 								);
 								return;
 							}
 
 							cursorPhysicalPosition.x += grabOffset.x;
 							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition = CalculateNewPhysicalPositionWithParamsInversed(
-								/*WORKING HERE*/
-								group ? groupNodeFrame!.physicalPosition : physicalRigCenter,
-								cursorPhysicalPosition,
-								group ? group.offsets.rotation + group.transforms.rotation : 0,
-								{
-									x: group ? group.offsets.scale.x * group.transforms.scale.x : 1,
-									y: group ? group.offsets.scale.y * group.transforms.scale.y : 1
-								},
-								group ? group.offsets.rotation_two + group.transforms.rotation_two : 0
-							);
+							cursorPhysicalPosition =
+								CalculateNewPhysicalPositionWithParamsInversed(
+									/*WORKING HERE*/
+									group
+										? groupNodeFrame!.physicalPosition
+										: physicalRigCenter,
+									cursorPhysicalPosition,
+									group
+										? group.offsets.rotation +
+												group.transforms.rotation
+										: 0,
+									{
+										x: group
+											? group.offsets.scale.x *
+												group.transforms.scale.x
+											: 1,
+										y: group
+											? group.offsets.scale.y *
+												group.transforms.scale.y
+											: 1,
+									},
+									group
+										? group.offsets.rotation_two +
+												group.transforms.rotation_two
+										: 0,
+								);
 							virtualCursorPosition = {
-								x: (cursorPhysicalPosition.x - displayWidth / 2) / scaleUnit,
-								y: (cursorPhysicalPosition.y - displayHeight / 2) / scaleUnit
+								x:
+									(cursorPhysicalPosition.x -
+										displayWidth / 2) /
+									scaleUnit,
+								y:
+									(cursorPhysicalPosition.y -
+										displayHeight / 2) /
+									scaleUnit,
 							};
 							fixedMouseVirtualPosition = {
 								x:
 									virtualCursorPosition.x -
 									rigObject.offsets.position.x -
 									rigObject.transforms.position.x -
-									(group ? group.offsets.position.x + group.transforms.position.x : 0),
+									(group
+										? group.offsets.position.x +
+											group.transforms.position.x
+										: 0),
 								y:
 									virtualCursorPosition.y -
 									rigObject.offsets.position.y -
 									rigObject.transforms.position.y -
-									(group ? group.offsets.position.y + group.transforms.position.y : 0)
+									(group
+										? group.offsets.position.y +
+											group.transforms.position.y
+										: 0),
 							};
 							if (lockHorizontal && !lockVertical) {
-								selectedElement.offsets.position.x = fixedMouseVirtualPosition.x;
+								selectedElement.offsets.position.x =
+									fixedMouseVirtualPosition.x;
 							} else if (!lockHorizontal && lockVertical) {
-								selectedElement.offsets.position.y = fixedMouseVirtualPosition.y;
+								selectedElement.offsets.position.y =
+									fixedMouseVirtualPosition.y;
 							} else {
-								selectedElement.offsets.position = fixedMouseVirtualPosition;
+								selectedElement.offsets.position =
+									fixedMouseVirtualPosition;
 							}
 
 							break;
 						case SelectedNodeType.Point:
 							let parentElement = rigObject.elements.find(
-								(e) => e.guid === moveSelectedNode.parent_node_guid
+								(e) =>
+									e.guid ===
+									moveSelectedNode.parent_node_guid,
 							);
 							if (!parentElement) return;
 							let parentElementGroup = parentElement.group_id
-								? rigObject.groups.find((g) => g.id === parentElement!.group_id)
+								? rigObject.groups.find(
+										(g) => g.id === parentElement!.group_id,
+									)
 								: null;
-							let point = parentElement.points[moveSelectedNode.node_index];
+							let point =
+								parentElement.points[
+									moveSelectedNode.node_index
+								];
 							if (!point) return;
 
 							let parentElementFrame = parentElement
-								? pageState.nodeFrames.find(
-										(n) =>
-											AreNodeFrameDetailsEqual(n.node_deets, {
-												node_type: SelectedNodeType.Element,
-												node_guid: parentElement!.guid
-											})
+								? pageState.nodeFrames.find((n) =>
+										AreNodeFrameDetailsEqual(n.node_deets, {
+											node_type: SelectedNodeType.Element,
+											node_guid: parentElement!.guid,
+										}),
 									)
 								: null;
 							if (!parentElementFrame) return;
 
 							cursorPhysicalPosition.x += grabOffset.x;
 							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition = CalculateNewPhysicalPositionWithParamsInversed(
-								/*WORKING HERE*/
-								parentElementFrame.physicalPosition,
-								cursorPhysicalPosition,
-								parentElement.offsets.rotation + parentElement.transforms.rotation,
-								{
-									x: parentElement.offsets.scale.x * parentElement.transforms.scale.x,
-									y: parentElement.offsets.scale.y * parentElement.transforms.scale.y
-								},
-								parentElement.offsets.rotation_two + parentElement.transforms.rotation_two
-							);
+							cursorPhysicalPosition =
+								CalculateNewPhysicalPositionWithParamsInversed(
+									/*WORKING HERE*/
+									parentElementFrame.physicalPosition,
+									cursorPhysicalPosition,
+									parentElement.offsets.rotation +
+										parentElement.transforms.rotation,
+									{
+										x:
+											parentElement.offsets.scale.x *
+											parentElement.transforms.scale.x,
+										y:
+											parentElement.offsets.scale.y *
+											parentElement.transforms.scale.y,
+									},
+									parentElement.offsets.rotation_two +
+										parentElement.transforms.rotation_two,
+								);
 							virtualCursorPosition = {
-								x: (cursorPhysicalPosition.x - displayWidth / 2) / scaleUnit,
-								y: (cursorPhysicalPosition.y - displayHeight / 2) / scaleUnit
+								x:
+									(cursorPhysicalPosition.x -
+										displayWidth / 2) /
+									scaleUnit,
+								y:
+									(cursorPhysicalPosition.y -
+										displayHeight / 2) /
+									scaleUnit,
 							};
 							fixedMouseVirtualPosition = {
 								x:
 									virtualCursorPosition.x -
 									parentElement.offsets.position.x -
-									(parentElementGroup?.offsets.position.x ?? 0) -
+									(parentElementGroup?.offsets.position.x ??
+										0) -
 									rigObject.offsets.position.x,
 								y:
 									virtualCursorPosition.y -
 									parentElement.offsets.position.y -
-									(parentElementGroup?.offsets.position.y ?? 0) -
-									rigObject.offsets.position.y
+									(parentElementGroup?.offsets.position.y ??
+										0) -
+									rigObject.offsets.position.y,
 							};
 							if (lockHorizontal && !lockVertical) {
 								point.point.x = fixedMouseVirtualPosition.x;
@@ -1642,18 +2058,29 @@
 							break;
 						case SelectedNodeType.ControlPoint:
 							let parentElement2 = rigObject.elements.find(
-								(e) => e.guid === moveSelectedNode.parent_node_guid
+								(e) =>
+									e.guid ===
+									moveSelectedNode.parent_node_guid,
 							);
 							if (!parentElement2) {
-								console.error('Unable to find parentElement of control point!');
+								console.error(
+									"Unable to find parentElement of control point!",
+								);
 								return;
 							}
 							let parentElementGroup2 = parentElement2.group_id
-								? rigObject.groups.find((g) => g.id === parentElement2.group_id)
+								? rigObject.groups.find(
+										(g) => g.id === parentElement2.group_id,
+									)
 								: null;
-							let point2 = parentElement2.points[moveSelectedNode.node_parent_index];
+							let point2 =
+								parentElement2.points[
+									moveSelectedNode.node_parent_index
+								];
 							if (!point2) {
-								console.error('Unable to find parent point for control point!');
+								console.error(
+									"Unable to find parent point for control point!",
+								);
 								return;
 							}
 
@@ -1662,11 +2089,14 @@
 									AreNodeFrameDetailsEqual(n.node_deets, {
 										node_type: SelectedNodeType.Point,
 										parent_node_guid: parentElement2.guid,
-										node_index: moveSelectedNode.node_parent_index
-									})
+										node_index:
+											moveSelectedNode.node_parent_index,
+									}),
 							);
 							if (!parentPointFrame) {
-								console.error('Unable to find parentPointFrame!');
+								console.error(
+									"Unable to find parentPointFrame!",
+								);
 								return;
 							}
 
@@ -1674,49 +2104,69 @@
 								(n) =>
 									AreNodeFrameDetailsEqual(n.node_deets, {
 										node_type: SelectedNodeType.Element,
-										node_guid: parentElement2.guid
-									})
+										node_guid: parentElement2.guid,
+									}),
 							);
 							if (!parentElement2Frame) {
-								console.error('Unable to find nodeFrame for parentElement2 for control point!');
+								console.error(
+									"Unable to find nodeFrame for parentElement2 for control point!",
+								);
 								return;
 							}
 
-							let controlPoint = point2.controls?.[moveSelectedNode.node_index];
+							let controlPoint =
+								point2.controls?.[moveSelectedNode.node_index];
 							if (!controlPoint) {
-								console.error('Unable to find control point in parentPoint!');
+								console.error(
+									"Unable to find control point in parentPoint!",
+								);
 								return;
 							}
 
 							cursorPhysicalPosition.x += grabOffset.x;
 							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition = CalculateNewPhysicalPositionWithParamsInversed(
-								parentElement2Frame.physicalPosition,
-								cursorPhysicalPosition,
-								parentElement2.offsets.rotation + parentElement2.transforms.rotation,
-								{
-									x: parentElement2.offsets.scale.x * parentElement2.transforms.scale.x,
-									y: parentElement2.offsets.scale.y * parentElement2.transforms.scale.y
-								},
-								parentElement2.offsets.rotation_two + parentElement2.transforms.rotation_two
-							);
+							cursorPhysicalPosition =
+								CalculateNewPhysicalPositionWithParamsInversed(
+									parentElement2Frame.physicalPosition,
+									cursorPhysicalPosition,
+									parentElement2.offsets.rotation +
+										parentElement2.transforms.rotation,
+									{
+										x:
+											parentElement2.offsets.scale.x *
+											parentElement2.transforms.scale.x,
+										y:
+											parentElement2.offsets.scale.y *
+											parentElement2.transforms.scale.y,
+									},
+									parentElement2.offsets.rotation_two +
+										parentElement2.transforms.rotation_two,
+								);
 							virtualCursorPosition = {
-								x: (cursorPhysicalPosition.x - displayWidth / 2) / scaleUnit,
-								y: (cursorPhysicalPosition.y - displayHeight / 2) / scaleUnit
+								x:
+									(cursorPhysicalPosition.x -
+										displayWidth / 2) /
+									scaleUnit,
+								y:
+									(cursorPhysicalPosition.y -
+										displayHeight / 2) /
+									scaleUnit,
 							};
 							fixedMouseVirtualPosition = {
 								x:
 									virtualCursorPosition.x -
 									point2.point.x -
 									parentElement2.offsets.position.x -
-									(parentElementGroup2?.offsets.position.x ?? 0) -
+									(parentElementGroup2?.offsets.position.x ??
+										0) -
 									rigObject.offsets.position.x,
 								y:
 									virtualCursorPosition.y -
 									point2.point.y -
 									parentElement2.offsets.position.y -
-									(parentElementGroup2?.offsets.position.y ?? 0) -
-									rigObject.offsets.position.y
+									(parentElementGroup2?.offsets.position.y ??
+										0) -
+									rigObject.offsets.position.y,
 							};
 							if (lockHorizontal && !lockVertical) {
 								controlPoint.x = fixedMouseVirtualPosition.x;
@@ -1732,70 +2182,92 @@
 					}
 					break;
 				case VisualEditorTools.ROTATE:
-					if (!isRotating || !pageState.selectedNodePhysicalPosition || !pageState.selectedNode)
+					if (
+						!isRotating ||
+						!pageState.selectedNodePhysicalPosition ||
+						!pageState.selectedNode
+					)
 						return;
 					let rotateSelectedNode = pageState.selectedNode;
 					let startVector: RigVector2 = {
-						x: cursorStartPosition.x - pageState.selectedNodePhysicalPosition.x,
-						y: cursorStartPosition.y - pageState.selectedNodePhysicalPosition.y
+						x:
+							cursorStartPosition.x -
+							pageState.selectedNodePhysicalPosition.x,
+						y:
+							cursorStartPosition.y -
+							pageState.selectedNodePhysicalPosition.y,
 					};
 					let currentVector: RigVector2 = {
-						x: cursorPhysicalPosition.x - pageState.selectedNodePhysicalPosition.x,
-						y: cursorPhysicalPosition.y - pageState.selectedNodePhysicalPosition.y
+						x:
+							cursorPhysicalPosition.x -
+							pageState.selectedNodePhysicalPosition.x,
+						y:
+							cursorPhysicalPosition.y -
+							pageState.selectedNodePhysicalPosition.y,
 					};
 					let startAngle = Math.atan2(startVector.x, startVector.y);
-					let currentAngle = Math.atan2(currentVector.x, currentVector.y);
-					let angleDelta = -(currentAngle - startAngle); //-output to make it so it rotates correctly with the mouse
+					let currentAngle = Math.atan2(
+						currentVector.x,
+						currentVector.y,
+					);
+					let angleDelta = -(currentAngle - startAngle); //-output to make it so it rotates correctly with the mouse (+y = down)
 					let degreesRotation = angleDelta * (180 / Math.PI);
-					degreesRotation = ((degreesRotation % 360) + 360) % 360; //first gets the remainder then add 360 to keep it positve then if it was already positive do % 360 to lock it between 0 and 360 again.
+					degreesRotation = ((degreesRotation % 360) + 360) % 360;
 					switch (rotateSelectedNode.node_type) {
 						case SelectedNodeType.Root:
-							if (rotationCircle === 'One') rigObject.offsets.rotation = degreesRotation;
-							else if (rotationCircle === 'Two') rigObject.offsets.rotation_two = degreesRotation;
+							if (rotationCircle === "One")
+								rigObject.offsets.rotation = (((rigObject.offsets.rotation + degreesRotation) % 360) + 360) % 360;
+							else if (rotationCircle === "Two")
+								rigObject.offsets.rotation_two = (((rigObject.offsets.rotation_two + degreesRotation) % 360) + 360) % 360;
 							break;
 						case SelectedNodeType.Group:
 							let currentGroup = rigObject.groups.find(
-								(g) => g.guid === rotateSelectedNode.node_guid
+								(g) => g.guid === rotateSelectedNode.node_guid,
 							);
 							if (!currentGroup) return;
-							if (rotationCircle === 'One') currentGroup.offsets.rotation = degreesRotation;
-							else if (rotationCircle === 'Two')
-								currentGroup.offsets.rotation_two = degreesRotation;
+							if (rotationCircle === "One")
+								currentGroup.offsets.rotation = (((currentGroup.offsets.rotation + degreesRotation) % 360) + 360) % 360;
+							else if (rotationCircle === "Two")
+								currentGroup.offsets.rotation_two = (((currentGroup.offsets.rotation_two + degreesRotation) % 360) + 360) % 360;
 							break;
 						case SelectedNodeType.Element:
 							let currentElement = rigObject.elements.find(
-								(e) => e.guid === rotateSelectedNode.node_guid
+								(e) => e.guid === rotateSelectedNode.node_guid,
 							);
 							if (!currentElement) return;
-							if (rotationCircle === 'One') currentElement.offsets.rotation = degreesRotation;
-							else if (rotationCircle === 'Two')
-								currentElement.offsets.rotation_two = degreesRotation;
+							if (rotationCircle === "One")
+								currentElement.offsets.rotation = (((currentElement.offsets.rotation + degreesRotation) % 360) + 360) % 360;
+							else if (rotationCircle === "Two")
+								currentElement.offsets.rotation_two = (((currentElement.offsets.rotation_two + degreesRotation) % 360) + 360) % 360;
 							break;
 					}
+					cursorStartPosition = cursorPhysicalPosition;
 					break;
 				case VisualEditorTools.SCALE:
-					console.log('scale drag');
+					console.log("scale drag");
 					if (
 						!pageState.selectedNodePhysicalPosition ||
 						!isScaling ||
-						(scalingAxis !== 'X' && scalingAxis !== 'Y')
+						(scalingAxis !== "X" && scalingAxis !== "Y")
 					)
 						return;
 					let scaleSelectedNode = pageState.selectedNode;
 					if (!scaleSelectedNode) return;
 					let scaleDistance =
-						scalingAxis === 'X'
+						scalingAxis === "X"
 							? cursorPhysicalPosition.x - cursorStartPosition.x
 							: cursorPhysicalPosition.y - cursorStartPosition.y;
 					let scaleDelta = scaleDistance * scaleStep * scaleUnit;
 					let scaleArrowDistance =
-						pageState.currentVisualEditorTool === VisualEditorTools.SCALE
+						pageState.currentVisualEditorTool ===
+						VisualEditorTools.SCALE
 							? absoluteScaleArrowDistance / 3
 							: absoluteScaleArrowDistance;
-					if (lastScaleDistance === null) lastScaleDistance = scaleDistance;
+					if (lastScaleDistance === null)
+						lastScaleDistance = scaleDistance;
 					switch (scaleSelectedNode.node_type) {
 						case SelectedNodeType.Root:
-							if (scalingAxis === 'X') {
+							if (scalingAxis === "X") {
 								scaleDelta =
 									cursorPhysicalPosition.x <
 									pageState.selectedNodePhysicalPosition.x +
@@ -1803,8 +2275,10 @@
 										absoluteScaleArrowSideLength / 2
 										? -scaleDelta
 										: scaleDelta;
-								if (scaleDistance < lastScaleDistance) rigObject.offsets.scale.x -= scaleDelta;
-								if (scaleDistance > lastScaleDistance) rigObject.offsets.scale.x += scaleDelta;
+								if (scaleDistance < lastScaleDistance)
+									rigObject.offsets.scale.x -= scaleDelta;
+								if (scaleDistance > lastScaleDistance)
+									rigObject.offsets.scale.x += scaleDelta;
 							} else {
 								scaleDelta =
 									cursorPhysicalPosition.y >
@@ -1813,17 +2287,19 @@
 										absoluteScaleArrowSideLength / 2
 										? -scaleDelta
 										: scaleDelta;
-								if (scaleDistance < lastScaleDistance) rigObject.offsets.scale.y -= scaleDelta;
-								if (scaleDistance > lastScaleDistance) rigObject.offsets.scale.y += scaleDelta;
+								if (scaleDistance < lastScaleDistance)
+									rigObject.offsets.scale.y -= scaleDelta;
+								if (scaleDistance > lastScaleDistance)
+									rigObject.offsets.scale.y += scaleDelta;
 							}
 							lastScaleDistance = scaleDistance;
 							break;
 						case SelectedNodeType.Group:
 							let currentGroup = rigObject.groups.find(
-								(g) => g.guid === scaleSelectedNode.node_guid
+								(g) => g.guid === scaleSelectedNode.node_guid,
 							);
 							if (!currentGroup) return;
-							if (scalingAxis === 'X') {
+							if (scalingAxis === "X") {
 								scaleDelta =
 									cursorPhysicalPosition.x <
 									pageState.selectedNodePhysicalPosition.x +
@@ -1832,8 +2308,10 @@
 										? -scaleDelta
 										: scaleDelta;
 								console.log(lastScaleDistance, scaleDistance);
-								if (scaleDistance < lastScaleDistance) currentGroup.offsets.scale.x -= scaleDelta;
-								if (scaleDistance > lastScaleDistance) currentGroup.offsets.scale.x += scaleDelta;
+								if (scaleDistance < lastScaleDistance)
+									currentGroup.offsets.scale.x -= scaleDelta;
+								if (scaleDistance > lastScaleDistance)
+									currentGroup.offsets.scale.x += scaleDelta;
 							} else {
 								scaleDelta =
 									cursorPhysicalPosition.y >
@@ -1842,17 +2320,19 @@
 										absoluteScaleArrowSideLength / 2
 										? -scaleDelta
 										: scaleDelta;
-								if (scaleDistance < lastScaleDistance) currentGroup.offsets.scale.y -= scaleDelta;
-								if (scaleDistance > lastScaleDistance) currentGroup.offsets.scale.y += scaleDelta;
+								if (scaleDistance < lastScaleDistance)
+									currentGroup.offsets.scale.y -= scaleDelta;
+								if (scaleDistance > lastScaleDistance)
+									currentGroup.offsets.scale.y += scaleDelta;
 							}
 							lastScaleDistance = scaleDistance;
 							break;
 						case SelectedNodeType.Element:
 							let currentElement = rigObject.elements.find(
-								(e) => e.guid === scaleSelectedNode.node_guid
+								(e) => e.guid === scaleSelectedNode.node_guid,
 							);
 							if (!currentElement) return;
-							if (scalingAxis === 'X') {
+							if (scalingAxis === "X") {
 								scaleDelta =
 									cursorPhysicalPosition.x <
 									pageState.selectedNodePhysicalPosition.x +
@@ -1861,8 +2341,12 @@
 										? -scaleDelta
 										: scaleDelta;
 								console.log(lastScaleDistance, scaleDistance);
-								if (scaleDistance < lastScaleDistance) currentElement.offsets.scale.x -= scaleDelta;
-								if (scaleDistance > lastScaleDistance) currentElement.offsets.scale.x += scaleDelta;
+								if (scaleDistance < lastScaleDistance)
+									currentElement.offsets.scale.x -=
+										scaleDelta;
+								if (scaleDistance > lastScaleDistance)
+									currentElement.offsets.scale.x +=
+										scaleDelta;
 							} else {
 								scaleDelta =
 									cursorPhysicalPosition.y >
@@ -1871,8 +2355,12 @@
 										absoluteScaleArrowSideLength / 2
 										? -scaleDelta
 										: scaleDelta;
-								if (scaleDistance < lastScaleDistance) currentElement.offsets.scale.y -= scaleDelta;
-								if (scaleDistance > lastScaleDistance) currentElement.offsets.scale.y += scaleDelta;
+								if (scaleDistance < lastScaleDistance)
+									currentElement.offsets.scale.y -=
+										scaleDelta;
+								if (scaleDistance > lastScaleDistance)
+									currentElement.offsets.scale.y +=
+										scaleDelta;
 							}
 							lastScaleDistance = scaleDistance;
 							break;
@@ -1891,13 +2379,19 @@
 			lockHorizontal = false;
 			lockVertical = false;
 			cursorStartPosition = { x: 0, y: 0 };
-			rotationCircle = 'One';
-			scalingAxis = 'X';
+			rotationCircle = "One";
+			scalingAxis = "X";
 			lastScaleDistance = null;
 		};
-		canvas.onmousedown = pageState?.visualEditorEnabled ? VisualEditorDragStarted : null;
-		canvas.onmousemove = pageState?.visualEditorEnabled ? handleVisualEditorDrag : null;
-		canvas.onmouseup = pageState?.visualEditorEnabled ? handleVisualEditorDragEnded : null;
+		canvas.onmousedown = pageState?.visualEditorEnabled
+			? VisualEditorDragStarted
+			: null;
+		canvas.onmousemove = pageState?.visualEditorEnabled
+			? handleVisualEditorDrag
+			: null;
+		canvas.onmouseup = pageState?.visualEditorEnabled
+			? handleVisualEditorDragEnded
+			: null;
 	});
 
 	/*Switch The selected visual editor tool back to what it was beforeselecting a point node*/
@@ -1905,23 +2399,31 @@
 		if (
 			pageState?.selectedNode &&
 			(pageState.selectedNode.node_type === SelectedNodeType.Point ||
-				pageState.selectedNode.node_type === SelectedNodeType.ControlPoint) &&
+				pageState.selectedNode.node_type ===
+					SelectedNodeType.ControlPoint) &&
 			pageState.currentVisualEditorTool !== VisualEditorTools.MOVE
 		) {
 			//force points and control points to use the move tool
 			pageState.clickedOnPoint = true;
 			pageState.lastVisualEditorTool = pageState.currentVisualEditorTool;
-			appState.UpdatePageStateVisualEditorTool(pageId, VisualEditorTools.MOVE);
+			appState.UpdatePageStateVisualEditorTool(
+				pageId,
+				VisualEditorTools.MOVE,
+			);
 			return;
 		} else {
 			if (!pageState?.selectedNode) return;
 			if (
 				pageState.clickedOnPoint &&
 				pageState.selectedNode.node_type !== SelectedNodeType.Point &&
-				pageState.selectedNode.node_type !== SelectedNodeType.ControlPoint
+				pageState.selectedNode.node_type !==
+					SelectedNodeType.ControlPoint
 			) {
 				pageState.clickedOnPoint = false;
-				appState.UpdatePageStateVisualEditorTool(pageId, pageState.lastVisualEditorTool);
+				appState.UpdatePageStateVisualEditorTool(
+					pageId,
+					pageState.lastVisualEditorTool,
+				);
 			}
 		}
 	});
@@ -1930,7 +2432,10 @@
 		appState.UpdatePageStateShowGridOverlay(pageId, gridOverlay);
 		appState.UpdatePageStateGridColumnsAndRows(pageId, gridColumnsAndRows);
 		appState.UpdatePageStateGridStrokeColor(pageId, gridStrokeColor);
-		appState.UpdatePageStateVisualEditingEnabled(pageId, visualEditingEnabled);
+		appState.UpdatePageStateVisualEditingEnabled(
+			pageId,
+			visualEditingEnabled,
+		);
 	});
 
 	onMount(() => {
@@ -1945,12 +2450,16 @@
 			<div class="display-toolbar-container">
 				<div class="toolbar-transform-tools">
 					<button
-						class="toolbar-button {currentVisualEditorTool === VisualEditorTools.ALL
+						class="toolbar-button {currentVisualEditorTool ===
+						VisualEditorTools.ALL
 							? 'selected'
 							: ''}"
 						title="Transform Tool"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorTool(pageId, VisualEditorTools.ALL);
+							appState.UpdatePageStateVisualEditorTool(
+								pageId,
+								VisualEditorTools.ALL,
+							);
 							//console.log('test');
 						}}
 					>
@@ -1965,20 +2474,26 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							class="lucide lucide-scale-3d preview-icon"
-							><path d="M5 7v11a1 1 0 0 0 1 1h11" /><path d="M5.293 18.707 11 13" /><circle
-								cx="19"
-								cy="19"
+							><path d="M5 7v11a1 1 0 0 0 1 1h11" /><path
+								d="M5.293 18.707 11 13"
+							/><circle cx="19" cy="19" r="2" /><circle
+								cx="5"
+								cy="5"
 								r="2"
-							/><circle cx="5" cy="5" r="2" /></svg
+							/></svg
 						>
 					</button>
 					<button
-						class="toolbar-button {currentVisualEditorTool === VisualEditorTools.MOVE
+						class="toolbar-button {currentVisualEditorTool ===
+						VisualEditorTools.MOVE
 							? 'selected'
 							: ''}"
 						title="Move Tool"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorTool(pageId, VisualEditorTools.MOVE);
+							appState.UpdatePageStateVisualEditorTool(
+								pageId,
+								VisualEditorTools.MOVE,
+							);
 							//console.log('test 2');
 						}}
 					>
@@ -1993,18 +2508,26 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							class="lucide lucide-move preview-icon"
-							><path d="M12 2v20" /><path d="m15 19-3 3-3-3" /><path d="m19 9 3 3-3 3" /><path
+							><path d="M12 2v20" /><path
+								d="m15 19-3 3-3-3"
+							/><path d="m19 9 3 3-3 3" /><path
 								d="M2 12h20"
-							/><path d="m5 9-3 3 3 3" /><path d="m9 5 3-3 3 3" /></svg
+							/><path d="m5 9-3 3 3 3" /><path
+								d="m9 5 3-3 3 3"
+							/></svg
 						>
 					</button>
 					<button
-						class="toolbar-button {currentVisualEditorTool === VisualEditorTools.ROTATE
+						class="toolbar-button {currentVisualEditorTool ===
+						VisualEditorTools.ROTATE
 							? 'selected'
 							: ''}"
 						title="Rotate Tool"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorTool(pageId, VisualEditorTools.ROTATE);
+							appState.UpdatePageStateVisualEditorTool(
+								pageId,
+								VisualEditorTools.ROTATE,
+							);
 							//console.log('test 3');
 						}}
 					>
@@ -2019,20 +2542,24 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							class="lucide lucide-refresh-cw preview-icon"
-							><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path
-								d="M21 3v5h-5"
-							/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path
-								d="M8 16H3v5"
-							/></svg
+							><path
+								d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
+							/><path d="M21 3v5h-5" /><path
+								d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
+							/><path d="M8 16H3v5" /></svg
 						>
 					</button>
 					<button
-						class="toolbar-button {currentVisualEditorTool === VisualEditorTools.SCALE
+						class="toolbar-button {currentVisualEditorTool ===
+						VisualEditorTools.SCALE
 							? 'selected'
 							: ''}"
 						title="Scale Tool"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorTool(pageId, VisualEditorTools.SCALE);
+							appState.UpdatePageStateVisualEditorTool(
+								pageId,
+								VisualEditorTools.SCALE,
+							);
 							//console.log('test 4');
 						}}
 					>
@@ -2047,19 +2574,25 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							class="lucide lucide-scaling preview-icon"
-							><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path
-								d="M14 15H9v-5"
-							/><path d="M16 3h5v5" /><path d="M21 3 9 15" /></svg
+							><path
+								d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+							/><path d="M14 15H9v-5" /><path
+								d="M16 3h5v5"
+							/><path d="M21 3 9 15" /></svg
 						>
 					</button>
 					<button
-						class="toolbar-button {currentVisualEditorTool === VisualEditorTools.SELECT
+						class="toolbar-button {currentVisualEditorTool ===
+						VisualEditorTools.SELECT
 							? 'selected'
 							: ''}"
 						title="Select Tool"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorTool(pageId, VisualEditorTools.SELECT);
-							console.log('Select tool left clicked');
+							appState.UpdatePageStateVisualEditorTool(
+								pageId,
+								VisualEditorTools.SELECT,
+							);
+							console.log("Select tool left clicked");
 						}}
 						onauxclick={(e: MouseEvent) => {
 							if (e.button === 2) {
@@ -2067,9 +2600,9 @@
 								showSelectToolContextMenu = true;
 								lastCursorPositionAfterRightClick = {
 									x: e.clientX,
-									y: e.clientY
+									y: e.clientY,
 								};
-								console.log('Select tool right clicked!');
+								console.log("Select tool right clicked!");
 							}
 						}}
 					>
@@ -2084,7 +2617,9 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							class="lucide lucide-mouse-pointer-click preview-icon"
-							><path d="M14 4.1 12 6" /><path d="m5.1 8-2.9-.8" /><path d="m6 12-1.9 2" /><path
+							><path d="M14 4.1 12 6" /><path
+								d="m5.1 8-2.9-.8"
+							/><path d="m6 12-1.9 2" /><path
 								d="M7.2 2.2 8 5.1"
 							/><path
 								d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"
@@ -2095,12 +2630,16 @@
 				<div class="toolbar-divider"></div>
 				<div class="toolbar-edit-modes">
 					<button
-						class="toolbar-button {pageState?.currentVisualEditorMode === VisualEditorModes.VISUAL
+						class="toolbar-button {pageState?.currentVisualEditorMode ===
+						VisualEditorModes.VISUAL
 							? 'selected'
 							: ''}"
 						title="Visual Mode"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorMode(pageId, VisualEditorModes.VISUAL);
+							appState.UpdatePageStateVisualEditorMode(
+								pageId,
+								VisualEditorModes.VISUAL,
+							);
 						}}
 					>
 						<svg
@@ -2114,22 +2653,32 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							class="lucide lucide-vector-polygon preview-icon"
-							><path d="m12.828 4.813 5.344 2.375" /><path d="m15.769 18.153 3.461-8.306" /><path
-								d="m5.687 14.074 7.625 4.852"
-							/><path d="M9.772 5.579 5.228 11.42" /><circle cx="11" cy="4" r="2" /><circle
+							><path d="m12.828 4.813 5.344 2.375" /><path
+								d="m15.769 18.153 3.461-8.306"
+							/><path d="m5.687 14.074 7.625 4.852" /><path
+								d="M9.772 5.579 5.228 11.42"
+							/><circle cx="11" cy="4" r="2" /><circle
 								cx="15"
 								cy="20"
 								r="2"
-							/><circle cx="20" cy="8" r="2" /><circle cx="4" cy="13" r="2" /></svg
+							/><circle cx="20" cy="8" r="2" /><circle
+								cx="4"
+								cy="13"
+								r="2"
+							/></svg
 						>
 					</button>
 					<button
-						class="toolbar-button {pageState?.currentVisualEditorMode === VisualEditorModes.MINIMAL
+						class="toolbar-button {pageState?.currentVisualEditorMode ===
+						VisualEditorModes.MINIMAL
 							? 'selected'
 							: ''}"
 						title="Minimal Mode"
 						onclick={() => {
-							appState.UpdatePageStateVisualEditorMode(pageId, VisualEditorModes.MINIMAL);
+							appState.UpdatePageStateVisualEditorMode(
+								pageId,
+								VisualEditorModes.MINIMAL,
+							);
 						}}
 					>
 						<svg
@@ -2196,10 +2745,16 @@
 				showSettingsPanel = false;
 			}}
 		>
-			<div class="display-settings-inner-panel" onclick={(e) => e.stopPropagation()}>
+			<div
+				class="display-settings-inner-panel"
+				onclick={(e) => e.stopPropagation()}
+			>
 				<div class="inner-panel-header">
 					<p class="header-label">Display Settings</p>
-					<button class="settings-close-button" onclick={() => (showSettingsPanel = false)}>
+					<button
+						class="settings-close-button"
+						onclick={() => (showSettingsPanel = false)}
+					>
 						X
 					</button>
 				</div>
@@ -2210,7 +2765,10 @@
 					tooltip="How much the columns or rows are repeated every X units."
 				/>
 				<Color label="Grid Stroke Color" bind:value={gridStrokeColor} />
-				<Boolean label="Visual Editing" bind:value={visualEditingEnabled} />
+				<Boolean
+					label="Visual Editing"
+					bind:value={visualEditingEnabled}
+				/>
 			</div>
 		</div>
 	{/if}
@@ -2231,11 +2789,14 @@
 			<button
 				class={pageState?.currentVisualEditorSelectToolMode ===
 				VisualEditorSelectToolModes.PRIORITIZE_GROUPS
-					? 'current'
-					: ''}
+					? "current"
+					: ""}
 				onclick={() => {
 					if (!pageState) return;
-					appState.UpdatePageStateVisualEditorSelectToolCurrentMode(pageId, VisualEditorSelectToolModes.PRIORITIZE_GROUPS);
+					appState.UpdatePageStateVisualEditorSelectToolCurrentMode(
+						pageId,
+						VisualEditorSelectToolModes.PRIORITIZE_GROUPS,
+					);
 					showSelectToolContextMenu = false;
 				}}
 			>
@@ -2250,26 +2811,31 @@
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					class="lucide lucide-group preview-icon"
-					><path d="M3 7V5c0-1.1.9-2 2-2h2" /><path d="M17 3h2c1.1 0 2 .9 2 2v2" /><path
-						d="M21 17v2c0 1.1-.9 2-2 2h-2"
-					/><path d="M7 21H5c-1.1 0-2-.9-2-2v-2" /><rect
+					><path d="M3 7V5c0-1.1.9-2 2-2h2" /><path
+						d="M17 3h2c1.1 0 2 .9 2 2v2"
+					/><path d="M21 17v2c0 1.1-.9 2-2 2h-2" /><path
+						d="M7 21H5c-1.1 0-2-.9-2-2v-2"
+					/><rect width="7" height="5" x="7" y="7" rx="1" /><rect
 						width="7"
 						height="5"
-						x="7"
-						y="7"
+						x="10"
+						y="12"
 						rx="1"
-					/><rect width="7" height="5" x="10" y="12" rx="1" /></svg
+					/></svg
 				>
 				Prioritize Groups
 			</button>
 			<button
 				class={pageState?.currentVisualEditorSelectToolMode ===
 				VisualEditorSelectToolModes.PRIORITIZE_ELEMENTS
-					? 'current'
-					: ''}
+					? "current"
+					: ""}
 				onclick={() => {
 					if (!pageState) return;
-					appState.UpdatePageStateVisualEditorSelectToolCurrentMode(pageId, VisualEditorSelectToolModes.PRIORITIZE_ELEMENTS);
+					appState.UpdatePageStateVisualEditorSelectToolCurrentMode(
+						pageId,
+						VisualEditorSelectToolModes.PRIORITIZE_ELEMENTS,
+					);
 					showSelectToolContextMenu = false;
 				}}
 			>
@@ -2284,7 +2850,9 @@
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					class="lucide lucide-triangle preview-icon"
-					><path d="M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /></svg
+					><path
+						d="M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
+					/></svg
 				>
 				Prioritize Elements
 			</button>
@@ -2300,8 +2868,7 @@
 		background-size: cover;
 		display: flex;
 		flex-direction: column;
-		background-image:
-			linear-gradient(45deg, #9c9b9b 25%, transparent 25%),
+		background-image: linear-gradient(45deg, #9c9b9b 25%, transparent 25%),
 			linear-gradient(-45deg, #9c9b9b 25%, transparent 25%),
 			linear-gradient(45deg, transparent 75%, #9c9b9b 75%),
 			linear-gradient(-45deg, transparent 75%, #9c9b9b 75%);
