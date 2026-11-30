@@ -1366,7 +1366,7 @@
 		const ctx = canvas.getContext("2d");
 		if (!ctx) return;
 
-		let VisualEditorDragStarted = function (e: MouseEvent) {
+		const VisualEditorDragStarted = function (e: MouseEvent) {
 			e.preventDefault();
 			if (e.button === 0) {
 				if (isDragging || !pageState) return;
@@ -1532,11 +1532,10 @@
 
 				/*MOVE TOOL STUFF/ALL TOOL*/
 				if (
-					(isCursorInFreeMoveSquare &&
-						currentVisualEditorTool === VisualEditorTools.MOVE) ||
-					currentVisualEditorTool === VisualEditorTools.ALL
+					isCursorInFreeMoveSquare &&
+					(currentVisualEditorTool === VisualEditorTools.MOVE ||
+					currentVisualEditorTool === VisualEditorTools.ALL)
 				) {
-					//console.log('Drag Started');
 					setGrabOffset();
 					isDragging = true;
 					isRotating = false;
@@ -1545,9 +1544,9 @@
 				}
 
 				if (
-					(isCursorInXAxisArrow &&
-						currentVisualEditorTool === VisualEditorTools.MOVE) ||
-					currentVisualEditorTool === VisualEditorTools.ALL
+					isCursorInXAxisArrow &&
+					(currentVisualEditorTool === VisualEditorTools.MOVE ||
+					currentVisualEditorTool === VisualEditorTools.ALL)
 				) {
 					setGrabOffset();
 					isDragging = true;
@@ -1557,9 +1556,9 @@
 				}
 
 				if (
-					(isCursorInYAxisArrow &&
-						currentVisualEditorTool === VisualEditorTools.MOVE) ||
-					currentVisualEditorTool === VisualEditorTools.ALL
+					isCursorInYAxisArrow &&
+					(currentVisualEditorTool === VisualEditorTools.MOVE ||
+					currentVisualEditorTool === VisualEditorTools.ALL)
 				) {
 					setGrabOffset();
 					isDragging = true;
@@ -1569,10 +1568,10 @@
 				}
 
 				if (
-					((isCursorInRotationCircle ||
-						isCursorInRotationTwoCircle) &&
-						currentVisualEditorTool === VisualEditorTools.ROTATE) ||
-					currentVisualEditorTool === VisualEditorTools.ALL
+					isCursorInRotationCircle ||
+					isCursorInRotationTwoCircle &&
+					(currentVisualEditorTool === VisualEditorTools.ROTATE ||
+					currentVisualEditorTool === VisualEditorTools.ALL)
 				) {
 					setGrabOffset();
 					isDragging = true;
@@ -1583,9 +1582,9 @@
 				}
 
 				if (
-					((isCursorInScaleYAxisArrow || isCursorInScaleXAxisArrow) &&
-						currentVisualEditorTool === VisualEditorTools.SCALE) ||
-					currentVisualEditorTool === VisualEditorTools.ALL
+					isCursorInScaleYAxisArrow || isCursorInScaleXAxisArrow &&
+					(currentVisualEditorTool === VisualEditorTools.SCALE ||
+					currentVisualEditorTool === VisualEditorTools.ALL)
 				) {
 					setGrabOffset();
 					isDragging = true;
@@ -1772,7 +1771,7 @@
 				//right click
 			}
 		};
-		let handleVisualEditorDrag = function (e: MouseEvent) {
+		const handleVisualEditorDrag = function (e: MouseEvent) {
 			e.preventDefault();
 			if (!isDragging) return;
 			//console.log('Dragging');
@@ -1803,574 +1802,597 @@
 				y: displayOrigin.y + virtualRigCenter.y * scaleUnit,
 			};
 
-			switch (currentVisualEditorTool) {
-				case VisualEditorTools.MOVE:
-					let moveSelectedNode = pageState.selectedNode;
-					if (!moveSelectedNode) return;
-					switch (moveSelectedNode.node_type) {
-						case SelectedNodeType.Root:
-							if (lockHorizontal && !lockVertical) {
-								rigObject.offsets.position.x =
+			function Move() {
+				if (!rigObject || !pageState) return;
+				let moveSelectedNode = pageState.selectedNode;
+				if (!moveSelectedNode) return;
+				switch (moveSelectedNode.node_type) {
+					case SelectedNodeType.Root:
+						if (lockHorizontal && !lockVertical) {
+							rigObject.offsets.position.x =
+								virtualCursorPosition.x +
+								grabOffset.x / scaleUnit;
+						} else if (!lockHorizontal && lockVertical) {
+							rigObject.offsets.position.y =
+								virtualCursorPosition.y +
+								grabOffset.y / scaleUnit;
+						} else {
+							rigObject.offsets.position = {
+								x:
 									virtualCursorPosition.x +
-									grabOffset.x / scaleUnit;
-							} else if (!lockHorizontal && lockVertical) {
-								rigObject.offsets.position.y =
+									grabOffset.x / scaleUnit,
+								y:
 									virtualCursorPosition.y +
-									grabOffset.y / scaleUnit;
-							} else {
-								rigObject.offsets.position = {
+									grabOffset.y / scaleUnit,
+							};
+						}
+						break;
+					case SelectedNodeType.Group:
+						let selectedGroup = rigObject.groups.find(
+							(g) => g.guid === moveSelectedNode.node_guid,
+						);
+						if (!selectedGroup) return;
+						cursorPhysicalPosition.x += grabOffset.x;
+						cursorPhysicalPosition.y += grabOffset.y;
+						cursorPhysicalPosition =
+							CalculateNewPhysicalPositionWithParamsInversed(
+								physicalRigCenter,
+								cursorPhysicalPosition,
+								rigObject.offsets.rotation +
+									rigObject.transforms.rotation,
+								{
 									x:
-										virtualCursorPosition.x +
-										grabOffset.x / scaleUnit,
+										rigObject.offsets.scale.x *
+										rigObject.transforms.scale.x,
 									y:
-										virtualCursorPosition.y +
-										grabOffset.y / scaleUnit,
-								};
-							}
-							break;
-						case SelectedNodeType.Group:
-							let selectedGroup = rigObject.groups.find(
-								(g) => g.guid === moveSelectedNode.node_guid,
+										rigObject.offsets.scale.y *
+										rigObject.transforms.scale.y,
+								},
+								rigObject.offsets.rotation_two +
+									rigObject.transforms.rotation_two,
 							);
-							if (!selectedGroup) return;
-							cursorPhysicalPosition.x += grabOffset.x;
-							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition =
-								CalculateNewPhysicalPositionWithParamsInversed(
-									physicalRigCenter,
-									cursorPhysicalPosition,
-									rigObject.offsets.rotation +
-										rigObject.transforms.rotation,
-									{
-										x:
-											rigObject.offsets.scale.x *
-											rigObject.transforms.scale.x,
-										y:
-											rigObject.offsets.scale.y *
-											rigObject.transforms.scale.y,
-									},
-									rigObject.offsets.rotation_two +
-										rigObject.transforms.rotation_two,
-								);
-							virtualCursorPosition = {
-								x:
-									(cursorPhysicalPosition.x -
-										displayWidth / 2) /
-									scaleUnit,
-								y:
-									(cursorPhysicalPosition.y -
-										displayHeight / 2) /
-									scaleUnit,
-							};
-							fixedMouseVirtualPosition = {
-								x:
-									virtualCursorPosition.x -
-									rigObject.offsets.position.x,
-								y:
-									virtualCursorPosition.y -
-									rigObject.offsets.position.y,
-							};
-							if (lockHorizontal && !lockVertical) {
-								selectedGroup.offsets.position.x =
-									fixedMouseVirtualPosition.x;
-							} else if (!lockHorizontal && lockVertical) {
-								selectedGroup.offsets.position.y =
-									fixedMouseVirtualPosition.y;
-							} else {
-								selectedGroup.offsets.position =
-									fixedMouseVirtualPosition;
-							}
-							break;
-						case SelectedNodeType.Element:
-							let selectedElement = rigObject.elements.find(
-								(e) => e.guid === moveSelectedNode.node_guid,
-							);
-							if (!selectedElement) return;
-							let group = selectedElement.group_id
-								? rigObject.groups.find(
-										(g) =>
-											g.id === selectedElement.group_id,
-									)
-								: null;
+						virtualCursorPosition = {
+							x:
+								(cursorPhysicalPosition.x - displayWidth / 2) /
+								scaleUnit,
+							y:
+								(cursorPhysicalPosition.y - displayHeight / 2) /
+								scaleUnit,
+						};
+						fixedMouseVirtualPosition = {
+							x:
+								virtualCursorPosition.x -
+								rigObject.offsets.position.x,
+							y:
+								virtualCursorPosition.y -
+								rigObject.offsets.position.y,
+						};
+						if (lockHorizontal && !lockVertical) {
+							selectedGroup.offsets.position.x =
+								fixedMouseVirtualPosition.x;
+						} else if (!lockHorizontal && lockVertical) {
+							selectedGroup.offsets.position.y =
+								fixedMouseVirtualPosition.y;
+						} else {
+							selectedGroup.offsets.position =
+								fixedMouseVirtualPosition;
+						}
+						break;
+					case SelectedNodeType.Element:
+						let selectedElement = rigObject.elements.find(
+							(e) => e.guid === moveSelectedNode.node_guid,
+						);
+						if (!selectedElement) return;
+						let group = selectedElement.group_id
+							? rigObject.groups.find(
+									(g) => g.id === selectedElement.group_id,
+								)
+							: null;
 
-							let groupNodeFrame = group
-								? pageState.nodeFrames.find((n) =>
-										AreNodeFrameDetailsEqual(n.node_deets, {
-											node_type: SelectedNodeType.Group,
-											node_guid: group.guid,
-										}),
-									)
-								: null;
-							if (group && !groupNodeFrame) {
-								console.error(
-									"Element has group, but could not find group's NodeFrame inside of the pageState!",
-								);
-								return;
-							}
-
-							cursorPhysicalPosition.x += grabOffset.x;
-							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition =
-								CalculateNewPhysicalPositionWithParamsInversed(
-									/*WORKING HERE*/
-									group
-										? groupNodeFrame!.physicalPosition
-										: physicalRigCenter,
-									cursorPhysicalPosition,
-									group
-										? group.offsets.rotation +
-												group.transforms.rotation
-										: 0,
-									{
-										x: group
-											? group.offsets.scale.x *
-												group.transforms.scale.x
-											: 1,
-										y: group
-											? group.offsets.scale.y *
-												group.transforms.scale.y
-											: 1,
-									},
-									group
-										? group.offsets.rotation_two +
-												group.transforms.rotation_two
-										: 0,
-								);
-							virtualCursorPosition = {
-								x:
-									(cursorPhysicalPosition.x -
-										displayWidth / 2) /
-									scaleUnit,
-								y:
-									(cursorPhysicalPosition.y -
-										displayHeight / 2) /
-									scaleUnit,
-							};
-							fixedMouseVirtualPosition = {
-								x:
-									virtualCursorPosition.x -
-									rigObject.offsets.position.x -
-									rigObject.transforms.position.x -
-									(group
-										? group.offsets.position.x +
-											group.transforms.position.x
-										: 0),
-								y:
-									virtualCursorPosition.y -
-									rigObject.offsets.position.y -
-									rigObject.transforms.position.y -
-									(group
-										? group.offsets.position.y +
-											group.transforms.position.y
-										: 0),
-							};
-							if (lockHorizontal && !lockVertical) {
-								selectedElement.offsets.position.x =
-									fixedMouseVirtualPosition.x;
-							} else if (!lockHorizontal && lockVertical) {
-								selectedElement.offsets.position.y =
-									fixedMouseVirtualPosition.y;
-							} else {
-								selectedElement.offsets.position =
-									fixedMouseVirtualPosition;
-							}
-
-							break;
-						case SelectedNodeType.Point:
-							let parentElement = rigObject.elements.find(
-								(e) =>
-									e.guid ===
-									moveSelectedNode.parent_node_guid,
-							);
-							if (!parentElement) return;
-							let parentElementGroup = parentElement.group_id
-								? rigObject.groups.find(
-										(g) => g.id === parentElement!.group_id,
-									)
-								: null;
-							let point =
-								parentElement.points[
-									moveSelectedNode.node_index
-								];
-							if (!point) return;
-
-							let parentElementFrame = parentElement
-								? pageState.nodeFrames.find((n) =>
-										AreNodeFrameDetailsEqual(n.node_deets, {
-											node_type: SelectedNodeType.Element,
-											node_guid: parentElement!.guid,
-										}),
-									)
-								: null;
-							if (!parentElementFrame) return;
-
-							cursorPhysicalPosition.x += grabOffset.x;
-							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition =
-								CalculateNewPhysicalPositionWithParamsInversed(
-									/*WORKING HERE*/
-									parentElementFrame.physicalPosition,
-									cursorPhysicalPosition,
-									parentElement.offsets.rotation +
-										parentElement.transforms.rotation,
-									{
-										x:
-											parentElement.offsets.scale.x *
-											parentElement.transforms.scale.x,
-										y:
-											parentElement.offsets.scale.y *
-											parentElement.transforms.scale.y,
-									},
-									parentElement.offsets.rotation_two +
-										parentElement.transforms.rotation_two,
-								);
-							virtualCursorPosition = {
-								x:
-									(cursorPhysicalPosition.x -
-										displayWidth / 2) /
-									scaleUnit,
-								y:
-									(cursorPhysicalPosition.y -
-										displayHeight / 2) /
-									scaleUnit,
-							};
-							fixedMouseVirtualPosition = {
-								x:
-									virtualCursorPosition.x -
-									parentElement.offsets.position.x -
-									(parentElementGroup?.offsets.position.x ??
-										0) -
-									rigObject.offsets.position.x,
-								y:
-									virtualCursorPosition.y -
-									parentElement.offsets.position.y -
-									(parentElementGroup?.offsets.position.y ??
-										0) -
-									rigObject.offsets.position.y,
-							};
-							if (lockHorizontal && !lockVertical) {
-								point.point.x = fixedMouseVirtualPosition.x;
-							} else if (!lockHorizontal && lockVertical) {
-								point.point.y = fixedMouseVirtualPosition.y;
-							} else {
-								point.point = fixedMouseVirtualPosition;
-							}
-							break;
-						case SelectedNodeType.ControlPoint:
-							let parentElement2 = rigObject.elements.find(
-								(e) =>
-									e.guid ===
-									moveSelectedNode.parent_node_guid,
-							);
-							if (!parentElement2) {
-								console.error(
-									"Unable to find parentElement of control point!",
-								);
-								return;
-							}
-							let parentElementGroup2 = parentElement2.group_id
-								? rigObject.groups.find(
-										(g) => g.id === parentElement2.group_id,
-									)
-								: null;
-							let point2 =
-								parentElement2.points[
-									moveSelectedNode.node_parent_index
-								];
-							if (!point2) {
-								console.error(
-									"Unable to find parent point for control point!",
-								);
-								return;
-							}
-
-							let parentPointFrame = pageState.nodeFrames.find(
-								(n) =>
+						let groupNodeFrame = group
+							? pageState.nodeFrames.find((n) =>
 									AreNodeFrameDetailsEqual(n.node_deets, {
-										node_type: SelectedNodeType.Point,
-										parent_node_guid: parentElement2.guid,
-										node_index:
-											moveSelectedNode.node_parent_index,
+										node_type: SelectedNodeType.Group,
+										node_guid: group.guid,
 									}),
+								)
+							: null;
+						if (group && !groupNodeFrame) {
+							console.error(
+								"Element has group, but could not find group's NodeFrame inside of the pageState!",
 							);
-							if (!parentPointFrame) {
-								console.error(
-									"Unable to find parentPointFrame!",
-								);
-								return;
-							}
+							return;
+						}
 
-							let parentElement2Frame = pageState.nodeFrames.find(
-								(n) =>
+						cursorPhysicalPosition.x += grabOffset.x;
+						cursorPhysicalPosition.y += grabOffset.y;
+						cursorPhysicalPosition =
+							CalculateNewPhysicalPositionWithParamsInversed(
+								/*WORKING HERE*/
+								group
+									? groupNodeFrame!.physicalPosition
+									: physicalRigCenter,
+								cursorPhysicalPosition,
+								group
+									? group.offsets.rotation +
+											group.transforms.rotation
+									: 0,
+								{
+									x: group
+										? group.offsets.scale.x *
+											group.transforms.scale.x
+										: 1,
+									y: group
+										? group.offsets.scale.y *
+											group.transforms.scale.y
+										: 1,
+								},
+								group
+									? group.offsets.rotation_two +
+											group.transforms.rotation_two
+									: 0,
+							);
+						virtualCursorPosition = {
+							x:
+								(cursorPhysicalPosition.x - displayWidth / 2) /
+								scaleUnit,
+							y:
+								(cursorPhysicalPosition.y - displayHeight / 2) /
+								scaleUnit,
+						};
+						fixedMouseVirtualPosition = {
+							x:
+								virtualCursorPosition.x -
+								rigObject.offsets.position.x -
+								rigObject.transforms.position.x -
+								(group
+									? group.offsets.position.x +
+										group.transforms.position.x
+									: 0),
+							y:
+								virtualCursorPosition.y -
+								rigObject.offsets.position.y -
+								rigObject.transforms.position.y -
+								(group
+									? group.offsets.position.y +
+										group.transforms.position.y
+									: 0),
+						};
+						if (lockHorizontal && !lockVertical) {
+							selectedElement.offsets.position.x =
+								fixedMouseVirtualPosition.x;
+						} else if (!lockHorizontal && lockVertical) {
+							selectedElement.offsets.position.y =
+								fixedMouseVirtualPosition.y;
+						} else {
+							selectedElement.offsets.position =
+								fixedMouseVirtualPosition;
+						}
+
+						break;
+					case SelectedNodeType.Point:
+						let parentElement = rigObject.elements.find(
+							(e) => e.guid === moveSelectedNode.parent_node_guid,
+						);
+						if (!parentElement) return;
+						let parentElementGroup = parentElement.group_id
+							? rigObject.groups.find(
+									(g) => g.id === parentElement!.group_id,
+								)
+							: null;
+						let point =
+							parentElement.points[moveSelectedNode.node_index];
+						if (!point) return;
+
+						let parentElementFrame = parentElement
+							? pageState.nodeFrames.find((n) =>
 									AreNodeFrameDetailsEqual(n.node_deets, {
 										node_type: SelectedNodeType.Element,
-										node_guid: parentElement2.guid,
+										node_guid: parentElement!.guid,
 									}),
+								)
+							: null;
+						if (!parentElementFrame) return;
+
+						cursorPhysicalPosition.x += grabOffset.x;
+						cursorPhysicalPosition.y += grabOffset.y;
+						cursorPhysicalPosition =
+							CalculateNewPhysicalPositionWithParamsInversed(
+								/*WORKING HERE*/
+								parentElementFrame.physicalPosition,
+								cursorPhysicalPosition,
+								parentElement.offsets.rotation +
+									parentElement.transforms.rotation,
+								{
+									x:
+										parentElement.offsets.scale.x *
+										parentElement.transforms.scale.x,
+									y:
+										parentElement.offsets.scale.y *
+										parentElement.transforms.scale.y,
+								},
+								parentElement.offsets.rotation_two +
+									parentElement.transforms.rotation_two,
 							);
-							if (!parentElement2Frame) {
-								console.error(
-									"Unable to find nodeFrame for parentElement2 for control point!",
-								);
-								return;
-							}
-
-							let controlPoint =
-								point2.controls?.[moveSelectedNode.node_index];
-							if (!controlPoint) {
-								console.error(
-									"Unable to find control point in parentPoint!",
-								);
-								return;
-							}
-
-							cursorPhysicalPosition.x += grabOffset.x;
-							cursorPhysicalPosition.y += grabOffset.y;
-							cursorPhysicalPosition =
-								CalculateNewPhysicalPositionWithParamsInversed(
-									parentElement2Frame.physicalPosition,
-									cursorPhysicalPosition,
-									parentElement2.offsets.rotation +
-										parentElement2.transforms.rotation,
-									{
-										x:
-											parentElement2.offsets.scale.x *
-											parentElement2.transforms.scale.x,
-										y:
-											parentElement2.offsets.scale.y *
-											parentElement2.transforms.scale.y,
-									},
-									parentElement2.offsets.rotation_two +
-										parentElement2.transforms.rotation_two,
-								);
-							virtualCursorPosition = {
-								x:
-									(cursorPhysicalPosition.x -
-										displayWidth / 2) /
-									scaleUnit,
-								y:
-									(cursorPhysicalPosition.y -
-										displayHeight / 2) /
-									scaleUnit,
-							};
-							fixedMouseVirtualPosition = {
-								x:
-									virtualCursorPosition.x -
-									point2.point.x -
-									parentElement2.offsets.position.x -
-									(parentElementGroup2?.offsets.position.x ??
-										0) -
-									rigObject.offsets.position.x,
-								y:
-									virtualCursorPosition.y -
-									point2.point.y -
-									parentElement2.offsets.position.y -
-									(parentElementGroup2?.offsets.position.y ??
-										0) -
-									rigObject.offsets.position.y,
-							};
-							if (lockHorizontal && !lockVertical) {
-								controlPoint.x = fixedMouseVirtualPosition.x;
-							} else if (!lockHorizontal && lockVertical) {
-								controlPoint.y = fixedMouseVirtualPosition.y;
-							} else {
-								controlPoint.x = fixedMouseVirtualPosition.x;
-								controlPoint.y = fixedMouseVirtualPosition.y;
-							}
-							break;
-						default:
+						virtualCursorPosition = {
+							x:
+								(cursorPhysicalPosition.x - displayWidth / 2) /
+								scaleUnit,
+							y:
+								(cursorPhysicalPosition.y - displayHeight / 2) /
+								scaleUnit,
+						};
+						fixedMouseVirtualPosition = {
+							x:
+								virtualCursorPosition.x -
+								parentElement.offsets.position.x -
+								(parentElementGroup?.offsets.position.x ?? 0) -
+								rigObject.offsets.position.x,
+							y:
+								virtualCursorPosition.y -
+								parentElement.offsets.position.y -
+								(parentElementGroup?.offsets.position.y ?? 0) -
+								rigObject.offsets.position.y,
+						};
+						if (lockHorizontal && !lockVertical) {
+							point.point.x = fixedMouseVirtualPosition.x;
+						} else if (!lockHorizontal && lockVertical) {
+							point.point.y = fixedMouseVirtualPosition.y;
+						} else {
+							point.point = fixedMouseVirtualPosition;
+						}
+						break;
+					case SelectedNodeType.ControlPoint:
+						let parentElement2 = rigObject.elements.find(
+							(e) => e.guid === moveSelectedNode.parent_node_guid,
+						);
+						if (!parentElement2) {
+							console.error(
+								"Unable to find parentElement of control point!",
+							);
 							return;
+						}
+						let parentElementGroup2 = parentElement2.group_id
+							? rigObject.groups.find(
+									(g) => g.id === parentElement2.group_id,
+								)
+							: null;
+						let point2 =
+							parentElement2.points[
+								moveSelectedNode.node_parent_index
+							];
+						if (!point2) {
+							console.error(
+								"Unable to find parent point for control point!",
+							);
+							return;
+						}
+
+						let parentPointFrame = pageState.nodeFrames.find((n) =>
+							AreNodeFrameDetailsEqual(n.node_deets, {
+								node_type: SelectedNodeType.Point,
+								parent_node_guid: parentElement2.guid,
+								node_index: moveSelectedNode.node_parent_index,
+							}),
+						);
+						if (!parentPointFrame) {
+							console.error("Unable to find parentPointFrame!");
+							return;
+						}
+
+						let parentElement2Frame = pageState.nodeFrames.find(
+							(n) =>
+								AreNodeFrameDetailsEqual(n.node_deets, {
+									node_type: SelectedNodeType.Element,
+									node_guid: parentElement2.guid,
+								}),
+						);
+						if (!parentElement2Frame) {
+							console.error(
+								"Unable to find nodeFrame for parentElement2 for control point!",
+							);
+							return;
+						}
+
+						let controlPoint =
+							point2.controls?.[moveSelectedNode.node_index];
+						if (!controlPoint) {
+							console.error(
+								"Unable to find control point in parentPoint!",
+							);
+							return;
+						}
+
+						cursorPhysicalPosition.x += grabOffset.x;
+						cursorPhysicalPosition.y += grabOffset.y;
+						cursorPhysicalPosition =
+							CalculateNewPhysicalPositionWithParamsInversed(
+								parentElement2Frame.physicalPosition,
+								cursorPhysicalPosition,
+								parentElement2.offsets.rotation +
+									parentElement2.transforms.rotation,
+								{
+									x:
+										parentElement2.offsets.scale.x *
+										parentElement2.transforms.scale.x,
+									y:
+										parentElement2.offsets.scale.y *
+										parentElement2.transforms.scale.y,
+								},
+								parentElement2.offsets.rotation_two +
+									parentElement2.transforms.rotation_two,
+							);
+						virtualCursorPosition = {
+							x:
+								(cursorPhysicalPosition.x - displayWidth / 2) /
+								scaleUnit,
+							y:
+								(cursorPhysicalPosition.y - displayHeight / 2) /
+								scaleUnit,
+						};
+						fixedMouseVirtualPosition = {
+							x:
+								virtualCursorPosition.x -
+								point2.point.x -
+								parentElement2.offsets.position.x -
+								(parentElementGroup2?.offsets.position.x ?? 0) -
+								rigObject.offsets.position.x,
+							y:
+								virtualCursorPosition.y -
+								point2.point.y -
+								parentElement2.offsets.position.y -
+								(parentElementGroup2?.offsets.position.y ?? 0) -
+								rigObject.offsets.position.y,
+						};
+						if (lockHorizontal && !lockVertical) {
+							controlPoint.x = fixedMouseVirtualPosition.x;
+						} else if (!lockHorizontal && lockVertical) {
+							controlPoint.y = fixedMouseVirtualPosition.y;
+						} else {
+							controlPoint.x = fixedMouseVirtualPosition.x;
+							controlPoint.y = fixedMouseVirtualPosition.y;
+						}
+						break;
+					default:
+						return;
+				}
+			}
+			function Rotate() {
+				if (!rigObject || !pageState) return;
+				if (
+					!isRotating ||
+					!pageState.selectedNodePhysicalPosition ||
+					!pageState.selectedNode
+				)
+					return;
+				let rotateSelectedNode = pageState.selectedNode;
+				let startVector: RigVector2 = {
+					x:
+						cursorStartPosition.x -
+						pageState.selectedNodePhysicalPosition.x,
+					y:
+						cursorStartPosition.y -
+						pageState.selectedNodePhysicalPosition.y,
+				};
+				let currentVector: RigVector2 = {
+					x:
+						cursorPhysicalPosition.x -
+						pageState.selectedNodePhysicalPosition.x,
+					y:
+						cursorPhysicalPosition.y -
+						pageState.selectedNodePhysicalPosition.y,
+				};
+				let startAngle = Math.atan2(startVector.x, startVector.y);
+				let currentAngle = Math.atan2(currentVector.x, currentVector.y);
+				let angleDelta = -(currentAngle - startAngle); //-output to make it so it rotates correctly with the mouse (+y = down)
+				let degreesRotation = angleDelta * (180 / Math.PI);
+				degreesRotation = ((degreesRotation % 360) + 360) % 360;
+				switch (rotateSelectedNode.node_type) {
+					case SelectedNodeType.Root:
+						if (rotationCircle === "One")
+							rigObject.offsets.rotation =
+								(((rigObject.offsets.rotation +
+									degreesRotation) %
+									360) +
+									360) %
+								360;
+						else if (rotationCircle === "Two")
+							rigObject.offsets.rotation_two =
+								(((rigObject.offsets.rotation_two +
+									degreesRotation) %
+									360) +
+									360) %
+								360;
+						break;
+					case SelectedNodeType.Group:
+						let currentGroup = rigObject.groups.find(
+							(g) => g.guid === rotateSelectedNode.node_guid,
+						);
+						if (!currentGroup) return;
+						if (rotationCircle === "One")
+							currentGroup.offsets.rotation =
+								(((currentGroup.offsets.rotation +
+									degreesRotation) %
+									360) +
+									360) %
+								360;
+						else if (rotationCircle === "Two")
+							currentGroup.offsets.rotation_two =
+								(((currentGroup.offsets.rotation_two +
+									degreesRotation) %
+									360) +
+									360) %
+								360;
+						break;
+					case SelectedNodeType.Element:
+						let currentElement = rigObject.elements.find(
+							(e) => e.guid === rotateSelectedNode.node_guid,
+						);
+						if (!currentElement) return;
+						if (rotationCircle === "One")
+							currentElement.offsets.rotation =
+								(((currentElement.offsets.rotation +
+									degreesRotation) %
+									360) +
+									360) %
+								360;
+						else if (rotationCircle === "Two")
+							currentElement.offsets.rotation_two =
+								(((currentElement.offsets.rotation_two +
+									degreesRotation) %
+									360) +
+									360) %
+								360;
+						break;
+				}
+				cursorStartPosition = cursorPhysicalPosition;
+			}
+			function Scale() {
+				if (!rigObject || !pageState) return;
+				if (
+					!pageState.selectedNodePhysicalPosition ||
+					!isScaling ||
+					(scalingAxis !== "X" && scalingAxis !== "Y")
+				)
+					return;
+				let scaleSelectedNode = pageState.selectedNode;
+				if (!scaleSelectedNode) return;
+				let scaleDistance =
+					scalingAxis === "X"
+						? cursorPhysicalPosition.x - cursorStartPosition.x
+						: cursorPhysicalPosition.y - cursorStartPosition.y;
+				let scaleDelta = scaleDistance * scaleStep * scaleUnit;
+				let scaleArrowDistance =
+					pageState.currentVisualEditorTool ===
+					VisualEditorTools.SCALE
+						? absoluteScaleArrowDistance / 3
+						: absoluteScaleArrowDistance;
+				if (lastScaleDistance === null)
+					lastScaleDistance = scaleDistance;
+				switch (scaleSelectedNode.node_type) {
+					case SelectedNodeType.Root:
+						if (scalingAxis === "X") {
+							scaleDelta =
+								cursorPhysicalPosition.x <
+								pageState.selectedNodePhysicalPosition.x +
+									scaleArrowDistance +
+									absoluteScaleArrowSideLength / 2
+									? -scaleDelta
+									: scaleDelta;
+							if (scaleDistance < lastScaleDistance)
+								rigObject.offsets.scale.x -= scaleDelta;
+							if (scaleDistance > lastScaleDistance)
+								rigObject.offsets.scale.x += scaleDelta;
+						} else {
+							scaleDelta =
+								cursorPhysicalPosition.y >
+								pageState.selectedNodePhysicalPosition.y -
+									scaleArrowDistance -
+									absoluteScaleArrowSideLength / 2
+									? -scaleDelta
+									: scaleDelta;
+							if (scaleDistance < lastScaleDistance)
+								rigObject.offsets.scale.y -= scaleDelta;
+							if (scaleDistance > lastScaleDistance)
+								rigObject.offsets.scale.y += scaleDelta;
+						}
+						lastScaleDistance = scaleDistance;
+						break;
+					case SelectedNodeType.Group:
+						let currentGroup = rigObject.groups.find(
+							(g) => g.guid === scaleSelectedNode.node_guid,
+						);
+						if (!currentGroup) return;
+						if (scalingAxis === "X") {
+							scaleDelta =
+								cursorPhysicalPosition.x <
+								pageState.selectedNodePhysicalPosition.x +
+									scaleArrowDistance +
+									absoluteScaleArrowSideLength / 2
+									? -scaleDelta
+									: scaleDelta;
+							console.log(lastScaleDistance, scaleDistance);
+							if (scaleDistance < lastScaleDistance)
+								currentGroup.offsets.scale.x -= scaleDelta;
+							if (scaleDistance > lastScaleDistance)
+								currentGroup.offsets.scale.x += scaleDelta;
+						} else {
+							scaleDelta =
+								cursorPhysicalPosition.y >
+								pageState.selectedNodePhysicalPosition.y -
+									scaleArrowDistance -
+									absoluteScaleArrowSideLength / 2
+									? -scaleDelta
+									: scaleDelta;
+							if (scaleDistance < lastScaleDistance)
+								currentGroup.offsets.scale.y -= scaleDelta;
+							if (scaleDistance > lastScaleDistance)
+								currentGroup.offsets.scale.y += scaleDelta;
+						}
+						lastScaleDistance = scaleDistance;
+						break;
+					case SelectedNodeType.Element:
+						let currentElement = rigObject.elements.find(
+							(e) => e.guid === scaleSelectedNode.node_guid,
+						);
+						if (!currentElement) return;
+						if (scalingAxis === "X") {
+							scaleDelta =
+								cursorPhysicalPosition.x <
+								pageState.selectedNodePhysicalPosition.x +
+									scaleArrowDistance +
+									absoluteScaleArrowSideLength / 2
+									? -scaleDelta
+									: scaleDelta;
+							console.log(lastScaleDistance, scaleDistance);
+							if (scaleDistance < lastScaleDistance)
+								currentElement.offsets.scale.x -= scaleDelta;
+							if (scaleDistance > lastScaleDistance)
+								currentElement.offsets.scale.x += scaleDelta;
+						} else {
+							scaleDelta =
+								cursorPhysicalPosition.y >
+								pageState.selectedNodePhysicalPosition.y -
+									scaleArrowDistance -
+									absoluteScaleArrowSideLength / 2
+									? -scaleDelta
+									: scaleDelta;
+							if (scaleDistance < lastScaleDistance)
+								currentElement.offsets.scale.y -= scaleDelta;
+							if (scaleDistance > lastScaleDistance)
+								currentElement.offsets.scale.y += scaleDelta;
+						}
+						lastScaleDistance = scaleDistance;
+						break;
+				}
+			}
+
+			switch (currentVisualEditorTool) {
+				case VisualEditorTools.ALL:
+					if (isDragging && !isRotating && !isScaling) {
+						Move();
+					} else if (isDragging && isRotating && !isScaling) {
+						Rotate();
+					} else if (isDragging && !isRotating && isScaling) {
+						Scale();
+					} else {
+						return;
 					}
+					break;
+				case VisualEditorTools.MOVE:
+					Move();
 					break;
 				case VisualEditorTools.ROTATE:
-					if (
-						!isRotating ||
-						!pageState.selectedNodePhysicalPosition ||
-						!pageState.selectedNode
-					)
-						return;
-					let rotateSelectedNode = pageState.selectedNode;
-					let startVector: RigVector2 = {
-						x:
-							cursorStartPosition.x -
-							pageState.selectedNodePhysicalPosition.x,
-						y:
-							cursorStartPosition.y -
-							pageState.selectedNodePhysicalPosition.y,
-					};
-					let currentVector: RigVector2 = {
-						x:
-							cursorPhysicalPosition.x -
-							pageState.selectedNodePhysicalPosition.x,
-						y:
-							cursorPhysicalPosition.y -
-							pageState.selectedNodePhysicalPosition.y,
-					};
-					let startAngle = Math.atan2(startVector.x, startVector.y);
-					let currentAngle = Math.atan2(
-						currentVector.x,
-						currentVector.y,
-					);
-					let angleDelta = -(currentAngle - startAngle); //-output to make it so it rotates correctly with the mouse (+y = down)
-					let degreesRotation = angleDelta * (180 / Math.PI);
-					degreesRotation = ((degreesRotation % 360) + 360) % 360;
-					switch (rotateSelectedNode.node_type) {
-						case SelectedNodeType.Root:
-							if (rotationCircle === "One")
-								rigObject.offsets.rotation = (((rigObject.offsets.rotation + degreesRotation) % 360) + 360) % 360;
-							else if (rotationCircle === "Two")
-								rigObject.offsets.rotation_two = (((rigObject.offsets.rotation_two + degreesRotation) % 360) + 360) % 360;
-							break;
-						case SelectedNodeType.Group:
-							let currentGroup = rigObject.groups.find(
-								(g) => g.guid === rotateSelectedNode.node_guid,
-							);
-							if (!currentGroup) return;
-							if (rotationCircle === "One")
-								currentGroup.offsets.rotation = (((currentGroup.offsets.rotation + degreesRotation) % 360) + 360) % 360;
-							else if (rotationCircle === "Two")
-								currentGroup.offsets.rotation_two = (((currentGroup.offsets.rotation_two + degreesRotation) % 360) + 360) % 360;
-							break;
-						case SelectedNodeType.Element:
-							let currentElement = rigObject.elements.find(
-								(e) => e.guid === rotateSelectedNode.node_guid,
-							);
-							if (!currentElement) return;
-							if (rotationCircle === "One")
-								currentElement.offsets.rotation = (((currentElement.offsets.rotation + degreesRotation) % 360) + 360) % 360;
-							else if (rotationCircle === "Two")
-								currentElement.offsets.rotation_two = (((currentElement.offsets.rotation_two + degreesRotation) % 360) + 360) % 360;
-							break;
-					}
-					cursorStartPosition = cursorPhysicalPosition;
+					Rotate();
 					break;
 				case VisualEditorTools.SCALE:
-					console.log("scale drag");
-					if (
-						!pageState.selectedNodePhysicalPosition ||
-						!isScaling ||
-						(scalingAxis !== "X" && scalingAxis !== "Y")
-					)
-						return;
-					let scaleSelectedNode = pageState.selectedNode;
-					if (!scaleSelectedNode) return;
-					let scaleDistance =
-						scalingAxis === "X"
-							? cursorPhysicalPosition.x - cursorStartPosition.x
-							: cursorPhysicalPosition.y - cursorStartPosition.y;
-					let scaleDelta = scaleDistance * scaleStep * scaleUnit;
-					let scaleArrowDistance =
-						pageState.currentVisualEditorTool ===
-						VisualEditorTools.SCALE
-							? absoluteScaleArrowDistance / 3
-							: absoluteScaleArrowDistance;
-					if (lastScaleDistance === null)
-						lastScaleDistance = scaleDistance;
-					switch (scaleSelectedNode.node_type) {
-						case SelectedNodeType.Root:
-							if (scalingAxis === "X") {
-								scaleDelta =
-									cursorPhysicalPosition.x <
-									pageState.selectedNodePhysicalPosition.x +
-										scaleArrowDistance +
-										absoluteScaleArrowSideLength / 2
-										? -scaleDelta
-										: scaleDelta;
-								if (scaleDistance < lastScaleDistance)
-									rigObject.offsets.scale.x -= scaleDelta;
-								if (scaleDistance > lastScaleDistance)
-									rigObject.offsets.scale.x += scaleDelta;
-							} else {
-								scaleDelta =
-									cursorPhysicalPosition.y >
-									pageState.selectedNodePhysicalPosition.y -
-										scaleArrowDistance -
-										absoluteScaleArrowSideLength / 2
-										? -scaleDelta
-										: scaleDelta;
-								if (scaleDistance < lastScaleDistance)
-									rigObject.offsets.scale.y -= scaleDelta;
-								if (scaleDistance > lastScaleDistance)
-									rigObject.offsets.scale.y += scaleDelta;
-							}
-							lastScaleDistance = scaleDistance;
-							break;
-						case SelectedNodeType.Group:
-							let currentGroup = rigObject.groups.find(
-								(g) => g.guid === scaleSelectedNode.node_guid,
-							);
-							if (!currentGroup) return;
-							if (scalingAxis === "X") {
-								scaleDelta =
-									cursorPhysicalPosition.x <
-									pageState.selectedNodePhysicalPosition.x +
-										scaleArrowDistance +
-										absoluteScaleArrowSideLength / 2
-										? -scaleDelta
-										: scaleDelta;
-								console.log(lastScaleDistance, scaleDistance);
-								if (scaleDistance < lastScaleDistance)
-									currentGroup.offsets.scale.x -= scaleDelta;
-								if (scaleDistance > lastScaleDistance)
-									currentGroup.offsets.scale.x += scaleDelta;
-							} else {
-								scaleDelta =
-									cursorPhysicalPosition.y >
-									pageState.selectedNodePhysicalPosition.y -
-										scaleArrowDistance -
-										absoluteScaleArrowSideLength / 2
-										? -scaleDelta
-										: scaleDelta;
-								if (scaleDistance < lastScaleDistance)
-									currentGroup.offsets.scale.y -= scaleDelta;
-								if (scaleDistance > lastScaleDistance)
-									currentGroup.offsets.scale.y += scaleDelta;
-							}
-							lastScaleDistance = scaleDistance;
-							break;
-						case SelectedNodeType.Element:
-							let currentElement = rigObject.elements.find(
-								(e) => e.guid === scaleSelectedNode.node_guid,
-							);
-							if (!currentElement) return;
-							if (scalingAxis === "X") {
-								scaleDelta =
-									cursorPhysicalPosition.x <
-									pageState.selectedNodePhysicalPosition.x +
-										scaleArrowDistance +
-										absoluteScaleArrowSideLength / 2
-										? -scaleDelta
-										: scaleDelta;
-								console.log(lastScaleDistance, scaleDistance);
-								if (scaleDistance < lastScaleDistance)
-									currentElement.offsets.scale.x -=
-										scaleDelta;
-								if (scaleDistance > lastScaleDistance)
-									currentElement.offsets.scale.x +=
-										scaleDelta;
-							} else {
-								scaleDelta =
-									cursorPhysicalPosition.y >
-									pageState.selectedNodePhysicalPosition.y -
-										scaleArrowDistance -
-										absoluteScaleArrowSideLength / 2
-										? -scaleDelta
-										: scaleDelta;
-								if (scaleDistance < lastScaleDistance)
-									currentElement.offsets.scale.y -=
-										scaleDelta;
-								if (scaleDistance > lastScaleDistance)
-									currentElement.offsets.scale.y +=
-										scaleDelta;
-							}
-							lastScaleDistance = scaleDistance;
-							break;
-					}
+					Scale();
 					break;
 				default:
 					return;
 			}
 		};
-		let handleVisualEditorDragEnded = function (e: MouseEvent) {
+		const handleVisualEditorDragEnded = function (e: MouseEvent) {
 			e.preventDefault();
 			if (!isDragging) return;
 			isDragging = false;
