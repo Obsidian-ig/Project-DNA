@@ -1315,11 +1315,11 @@
 					SelectedNodeType.ControlPoint ||
 				currentVisualEditorTool === VisualEditorTools.MOVE
 			) {
-				if (!pageState.selectedNodePhysicalPosition) return;
+				if (!pageState.selectedNodePhysicalPosition || !pageState.selectedNode) return;
 				DrawMoveTool(pageState.selectedNodePhysicalPosition);
 			}
 
-			if (!pageState.selectedNodePhysicalPosition) return;
+			if (!pageState.selectedNodePhysicalPosition || !pageState.selectedNode) return;
 			switch (currentVisualEditorTool) {
 				case VisualEditorTools.ALL:
 					DrawMoveTool(pageState.selectedNodePhysicalPosition, true);
@@ -1340,8 +1340,6 @@
 					break;
 				case VisualEditorTools.SCALE:
 					DrawScaleTool(pageState.selectedNodePhysicalPosition);
-					break;
-				case VisualEditorTools.SELECT:
 					break;
 			}
 		}
@@ -2785,6 +2783,8 @@
 					label="Grid ColumnsxRows"
 					bind:value={gridColumnsAndRows}
 					tooltip="How much the columns or rows are repeated every X units."
+					minX={1}
+					minY={1}
 				/>
 				<Color label="Grid Stroke Color" bind:value={gridStrokeColor} />
 				<Boolean

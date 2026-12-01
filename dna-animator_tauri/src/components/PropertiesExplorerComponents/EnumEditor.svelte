@@ -62,6 +62,8 @@
 		display: flex;
 		width: 97%;
         margin-top: 5px;
+		border: solid 1px var(--border);
+		border-radius: 8px;
 
 		.enum-option-delete-button {
 			margin-top: 3px;
@@ -78,11 +80,13 @@
 		}
 	}
 	.text-input {
-		margin-top: 5px;
+		margin-top: 3px;
 		width: 96%;
 		height: 30px;
 		border-radius: 8px;
 		padding: 2px;
+		padding-left: 5px;
+		padding-bottom: 3px;
 		box-shadow: none;
 		background-color: transparent;
 

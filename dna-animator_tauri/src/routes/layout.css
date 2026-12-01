@@ -1,5 +1,12 @@
 @import 'tailwindcss';
-@plugin '@tailwindcss/forms';
+
+@font-face {
+    font-family: 'DMSans';
+    src: url('/fonts/DM_Sans/DMSans-VariableFont_opsz,wght.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
 
 /*Theme Provided By https://iamsajid.com/ui-colors/ (thank you for making this tool)*/
 :root {
@@ -162,6 +169,7 @@ body.light {
 body {
     background-color: var(--bg-dark);
     color: var(--text);
+    font-family: 'DMSans', sans-serif;
 }
 
 .content {

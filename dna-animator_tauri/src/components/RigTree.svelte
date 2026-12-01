@@ -476,6 +476,7 @@
 	$effect(() => {
 		const contextMenu = document.getElementById("rig-tree-context-menu");
 		document.addEventListener("contextmenu", (e: MouseEvent) => {
+			e.preventDefault();
 			if (!rigObject) return;
 			if (!(e.target instanceof HTMLElement)) {
 				showContextMenu = false;
@@ -486,6 +487,7 @@
 				showContextMenu = false;
 				return;
 			}
+			
 
 			function CreateNewGroup() {
 				let newGroups = rigObject?.groups.filter((g) =>

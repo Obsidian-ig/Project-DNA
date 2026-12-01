@@ -36,6 +36,7 @@
         margin-left: auto;
         width: 80px;
 		background-color: transparent;
+		border: solid 1px var(--border);
 
 		&:active,
 		&:focus {

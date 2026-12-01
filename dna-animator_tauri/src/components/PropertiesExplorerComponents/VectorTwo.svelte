@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { RigVector2 } from "../../DNARig";
 
-	let { label, value = $bindable(), tooltip = null }: { label: string; value: RigVector2, tooltip?: string | null } = $props();
+	let { label, value = $bindable(), tooltip = null, minX, minY, maxX, maxY }: { label: string; value: RigVector2, tooltip?: string | null, minX?: number, minY?: number, maxX?: number, maxY?: number } = $props();
 </script>
 
 <div class="vectortwo-property" title={(tooltip ? tooltip : "")}>
@@ -11,11 +11,19 @@
 	<div class="xy-inputs-container">
         <div class="input-container">
             <p class="input-label">X:</p>
-            <input type="number" class="vectortwo-input" bind:value={value.x} title="X Value" />
+            <input type="number" class="vectortwo-input" value={value.x} title="X Value" min={minX} max={maxX} oninput={(e) => {
+                if (!e.currentTarget.value) return;
+                if (parseInt(e.currentTarget.value) < 1) return;
+                value.x = parseInt(e.currentTarget.value);
+            }} />
         </div>
         <div class="input-container">
             <p class="input-label">Y:</p>
-            <input type="number" class="vectortwo-input" bind:value={value.y} title="Y Value" />
+            <input type="number" class="vectortwo-input" value={value.y} title="Y Value" min={minY} max={maxY} oninput={(e) => {
+                if (!e.currentTarget.value) return;
+                if (parseInt(e.currentTarget.value) < 1) return;
+                value.y = parseInt(e.currentTarget.value);
+            }} />
         </div>
     </div>
 </div>
@@ -87,6 +95,7 @@
         border-radius: 8px;
         border-top-left-radius: 0;
         border-bottom-left-radius: 0;
+        border: solid 1px var(--border);
         border-left: none;
         border-color: var(--border);
         box-shadow: none;

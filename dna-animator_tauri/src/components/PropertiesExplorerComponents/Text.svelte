@@ -64,6 +64,7 @@
         padding: 2px;
         box-shadow: none;
 		background-color: transparent;
+		padding-left: 5px;
 
         &:active,
         &:focus {
