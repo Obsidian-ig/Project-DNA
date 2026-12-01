@@ -47,7 +47,7 @@
 			{/each}
 		{/if}
 	</div>
-	<p class="navbar-title">{(pageState?.title)}</p>
+	<p class="navbar-title">{(pageState?.title ?? "NULL")}</p>
 	<div class="navbar-window-buttons-container">
 		<button class="navbar-window-button" onclick={() => {
 			platformApi.minimizeWindow();

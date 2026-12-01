@@ -811,7 +811,7 @@
 		//debug/visual editor
 		element.points.forEach((point, pointIndex) => {
 			if (
-				element.show_points ||
+				(element.show_points && !pageState?.disableAllDebugOptions) ||
 				(pageState?.visualEditorEnabled &&
 					isParentElement &&
 					selectedNode?.node_type === SelectedNodeType.Point &&

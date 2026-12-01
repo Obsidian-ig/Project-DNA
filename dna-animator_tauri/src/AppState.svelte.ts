@@ -349,7 +349,8 @@ export const CreateDefaultAppConfig = (overrides: Partial<AppConfig> = {}): AppC
 
 export const CreateAllDefaultPageStates = (): PageState[] => {
     return [
-        CreateDefaultPageState({ title: "Rig Playground", id: "rig_playground" })
+        CreateDefaultPageState({ title: "Rig Playground", id: "rig_playground" }),
+        CreateDefaultPageState({ title: "Dashboard", id: "dashboard" })
     ];
 };
 
@@ -358,9 +359,7 @@ class AppState {
     config = $state(CreateDefaultAppConfig()); //whatever should/needs to be persistant between sessions.
     loading = $state(true);
     loadingErrorMessage: string | null = $state(null);
-    pageStates: PageState[] = $state([
-        CreateDefaultPageState({ title: "Rig Playground", id: "rig_playground" })
-    ]);
+    pageStates: PageState[] = $state(CreateAllDefaultPageStates());
     crashStatus: string | null = $state(null);
 
     constructor() { }
@@ -385,7 +384,13 @@ class AppState {
 
     ImportPageStates(states: PageState[]) {
         if (states?.length) {
-            this.pageStates = states.map(state => CreateDefaultPageState(state));
+            this.pageStates.forEach((ps, index) => {
+                const state = states[index] ? states[index] : {};
+                this.pageStates[index] = CreateDefaultPageState(state);
+                console.log(ps.id, states?.[index].id);
+            });
+            //this.pageStates = states.map(state => CreateDefaultPageState(state));
+            console.log(this.pageStates);
         }
     }
 
