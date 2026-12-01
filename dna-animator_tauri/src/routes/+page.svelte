@@ -6,15 +6,18 @@
     <title>Dashboard</title>
 </svelte:head>
 
-<h1>Dashboard</h1>
-<p>Current Theme: {appState.config.theme}</p>
-<button onclick={() => {
-    let themeToChangeTo = appState.config.theme;
-    if (themeToChangeTo >= 2) {
-        themeToChangeTo = 0;
-    } else {
-        themeToChangeTo++;
+<div class="page-body">
+    <h1 class="header-text">Welcome</h1>
+    <a href="/rig-tester">Go To Rig Tester</a>
+</div>
+
+<style>
+    .page-body {
+        padding-left: 5px;
+        padding-right: 5px;
     }
-    appState.ChangeTheme(themeToChangeTo);
-}}>Change Theme</button>
-<a href="/rig-tester">Go To Rig Tester</a>
+
+    .header-text {
+        font-size: 3.5rem;
+    }
+</style>
