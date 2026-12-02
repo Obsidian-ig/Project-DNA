@@ -1,12 +1,13 @@
 <script lang="ts">
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
-	import { appState, HeaderType, type PageConfig } from '../AppState.svelte';
+	import { appState, HeaderType, type PageConfig, type PageState } from '../AppState.svelte';
 	import Header from './header.svelte';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
     import { platformApi } from '../PlatformApi';
     import { appDataDir, join } from '@tauri-apps/api/path';
+	import html2canvas from 'html2canvas-pro';
 
 	let { children } = $props();
 	let debounce = false;
@@ -22,6 +23,14 @@
 					debounce = true;
 					console.log('Started debounce!');
 				} else {
+					const canvas = await html2canvas(document.body);
+					const image = canvas.toDataURL('image/png');
+					let stateToUpdate = states.find(s => s.id === (page.data as PageConfig).id) as PageState;
+					if (stateToUpdate) {
+						stateToUpdate.page_preview = image;
+						appState.UpdatePageStatePartial(stateToUpdate.id, stateToUpdate);
+						console.log("Saved preview image");
+					}
 					if (!await platformApi.saveOrCreateFile(await join(await appDataDir(), "page_states.json"), JSON.stringify(states))) {
 						console.error("Failed to save page states to file!");
 					}

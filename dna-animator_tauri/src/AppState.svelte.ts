@@ -155,6 +155,7 @@ export interface PageState {
     rigRestorePoints: RigObject[];
     change_history: Change[];
     undone_change_history: Change[];
+    page_preview: string; //image data url for the page preview
 }
 
 export const CreateDefaultPageState = (overrides: Partial<PageState> = {}): PageState => {
@@ -187,6 +188,7 @@ export const CreateDefaultPageState = (overrides: Partial<PageState> = {}): Page
         rigRestorePoints: [],
         change_history: [],
         undone_change_history: [],
+        page_preview: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'><rect width='100%' height='100%' fill='black'/></svg>",
         ...overrides
     };
 };
@@ -390,7 +392,6 @@ class AppState {
                 console.log(ps.id, states?.[index].id);
             });
             //this.pageStates = states.map(state => CreateDefaultPageState(state));
-            console.log(this.pageStates);
         }
     }
 
