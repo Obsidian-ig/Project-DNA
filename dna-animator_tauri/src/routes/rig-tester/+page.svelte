@@ -48,7 +48,6 @@ Ideas/Plans:
 	import { platformApi } from "../../PlatformApi";
 
 	const pageId = "rig_playground";
-	let currentRigFile: File | null = $state(null);
 	let savedChanges = $state(true);
 	let pageState = $derived(
 		appState.pageStates.find((ps) => ps.id === pageId),
@@ -121,7 +120,6 @@ Ideas/Plans:
 	function closeRig() {
 		console.log("Close rig");
 		if (!pageState) return;
-		currentRigFile = null;
 		appState.UpdatePageStateLoadedRig(pageId, null);
 		appState.UpdatePageStateLoadedRigFilePath(pageId, null);
 		appState.UpdatePageStateSelectedNode(pageId, null);

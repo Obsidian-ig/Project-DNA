@@ -2,6 +2,7 @@
     import { appState } from "../AppState.svelte";
 
     const rigPlagroundPageState = $derived(appState.pageStates.find(p => p.id === "rig_playground"));
+    const rigAnimatorPageState = $derived(appState.pageStates.find(p => p.id === "rig_animator"));
 </script>
 
 <svelte:head>
@@ -17,6 +18,14 @@
             <div class="page-preview-info-container">
                 <p class="page-preview-title">Rig Playground</p>
                 <p class="page-preview-description">Current Rig: <br /> {rigPlagroundPageState?.loadedRig?.name}</p>
+            </div>
+        </a>
+
+        <a class="page-preview-container" href="/rig-animator">
+            <img class="page-preview-image" src={rigPlagroundPageState?.page_preview} alt="Preview" />
+            <div class="page-preview-info-container">
+                <p class="page-preview-title">Rig Animator</p>
+                <p class="page-preview-description">Current Rig: <br /> {rigAnimatorPageState?.loadedRig?.name}</p>
             </div>
         </a>
     </div>
@@ -36,6 +45,7 @@
         display: flex;
         flex-direction: row;
         margin-top: 15px;
+        gap: 15px;
     }
 
     .page-preview-container {
