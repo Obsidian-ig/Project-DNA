@@ -433,7 +433,7 @@
     {
       "name": "Blink",
       "anim_group_id": "blinking",
-      "duration_ms": 1000,
+      "duration_ms": 500,
       "loop": false,
       "keyframes": [
         {
@@ -445,8 +445,25 @@
         {
           "time_ms": 100,
           "modifiers": [
-            
+            {
+              "target": "Left_Eye",
+              "target_type": "group",
+              "mode": "set",
+              "property": "scale.y",
+              "value": 0.1
+            },
+            {
+              "target": "Right_Eye",
+              "target_type": "group",
+              "mode": "set",
+              "property": "scale.y",
+              "value": 0.1
+            }
           ]
+        },
+        {
+          "time_ms": 499,
+          "modifiers": []
         }
       ]
     }

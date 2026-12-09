@@ -13,7 +13,12 @@
             <p class="input-label">X:</p>
             <input type="number" class="vectortwo-input" value={value.x} title="X Value" min={minX} max={maxX} oninput={(e) => {
                 if (!e.currentTarget.value) return;
-                if (parseInt(e.currentTarget.value) < 1) return;
+                if (minX != null && parseInt(e.currentTarget.value) < minX) {
+                    e.currentTarget.value = minX.toString();
+                }
+                if (maxX != null && parseInt(e.currentTarget.value) > maxX) {
+                    e.currentTarget.value = maxX.toString();
+                }
                 value.x = parseInt(e.currentTarget.value);
             }} />
         </div>
@@ -21,7 +26,12 @@
             <p class="input-label">Y:</p>
             <input type="number" class="vectortwo-input" value={value.y} title="Y Value" min={minY} max={maxY} oninput={(e) => {
                 if (!e.currentTarget.value) return;
-                if (parseInt(e.currentTarget.value) < 1) return;
+                if (minY != null && parseInt(e.currentTarget.value) < minY) {
+                    e.currentTarget.value = minY.toString();
+                }
+                if (maxY != null && parseInt(e.currentTarget.value) > maxY) {
+                    e.currentTarget.value = maxY.toString();
+                }
                 value.y = parseInt(e.currentTarget.value);
             }} />
         </div>

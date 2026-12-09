@@ -12,6 +12,7 @@
 		RigLayeringOrderNodeType,
 		RigPointInterpolationType,
 		SelectedNodeType,
+		type RigAnimationKeyframe,
 		type RigElement,
 		type RigVector2,
 	} from "../DNARig";
@@ -1343,6 +1344,36 @@
 					break;
 			}
 		}
+	}
+
+	function PlayAnimation(animationName: string) {
+		const animation = pageState?.loadedRig?.animations.find(a => a.name === animationName);
+		if (!animation) {
+			console.error("Failed to play animation '" + animationName + "', unable to find an animation with that name in the loaded rig!");
+			return;
+		}
+		let animationStartTime = Date.now();
+		let animationStep = 10;
+		let intervalId = setInterval(() => {
+			let currentMS = Date.now() - animationStartTime;
+			let nextKeyframe: RigAnimationKeyframe | undefined;
+			let nextKeyframeFixedTime;
+			animation.keyframes.forEach((keyframe, index) => {
+				let dividedTimeRemainder = keyframe.time_ms / animationStep;
+				let fixedTime = dividedTimeRemainder + (animationStep - dividedTimeRemainder); //makes the timestamp divisble by the step amount.
+				if (fixedTime === currentMS) {
+					nextKeyframe = keyframe;
+					nextKeyframeFixedTime = fixedTime;
+					return;
+				}
+			});
+			if (nextKeyframe && nextKeyframeFixedTime) {
+				let stepsUntilKeyframeReached = currentMS / nextKeyframeFixedTime;
+				//idk if I did that right or not. I need to calculate the steps left until the keyframe is
+				//actually reached so that way I can determine how much I need to change the modified values by
+				//in order to reach the desired values by the time the keyframe is reached.
+			}
+		}, animationStep); //run a step through the animation per step in ms.
 	}
 
 	let canvasDataUrlDebounceTimer: any;
