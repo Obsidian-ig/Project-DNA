@@ -1356,22 +1356,815 @@
 		let animationStep = 10;
 		let intervalId = setInterval(() => {
 			let currentMS = Date.now() - animationStartTime;
-			let nextKeyframe: RigAnimationKeyframe | undefined;
-			let nextKeyframeFixedTime;
+			let currentKeyframe: RigAnimationKeyframe | undefined;
+			let currentKeyframeFixedTime;
+			let currentKeyframeIndex: number | undefined;
 			animation.keyframes.forEach((keyframe, index) => {
-				let dividedTimeRemainder = keyframe.time_ms / animationStep;
-				let fixedTime = dividedTimeRemainder + (animationStep - dividedTimeRemainder); //makes the timestamp divisble by the step amount.
+				let fixedTime = keyframe.time_ms - (keyframe.time_ms % animationStep); //makes the keyframe timstamp line up with the animationStep
 				if (fixedTime === currentMS) {
-					nextKeyframe = keyframe;
-					nextKeyframeFixedTime = fixedTime;
+					currentKeyframe = keyframe;
+					currentKeyframeFixedTime = fixedTime;
+					currentKeyframeIndex = index;
 					return;
 				}
 			});
-			if (nextKeyframe && nextKeyframeFixedTime) {
-				let stepsUntilKeyframeReached = currentMS / nextKeyframeFixedTime;
-				//idk if I did that right or not. I need to calculate the steps left until the keyframe is
-				//actually reached so that way I can determine how much I need to change the modified values by
-				//in order to reach the desired values by the time the keyframe is reached.
+			if (currentKeyframe && currentKeyframeFixedTime && currentKeyframeIndex && currentKeyframeIndex <= animation.keyframes.length - 2) {
+				// 0 initially for the first keyframe
+				let nextKeyframe = animation.keyframes[currentKeyframeIndex + 1];
+				if (!nextKeyframe) return;
+				let nextKeyframeTimeFixed = nextKeyframe.time_ms - (nextKeyframe.time_ms % animationStep);
+				let stepsUntilKeyframeReached = ((nextKeyframeTimeFixed - currentMS) - ((nextKeyframeTimeFixed - currentMS) % animationStep)) / animationStep;
+				nextKeyframe.modifiers.forEach((modifier, mIndex) => {
+					if (modifier.target_type === "element") {
+						switch (modifier.property) {
+							case "visible":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'visible' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'visible' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											element.visible = modifier.value;
+										} else {
+											console.error("Attempted to set 'visible' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "show_origin_point":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'show_origin_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'show_origin_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											element.show_origin_point = modifier.value;
+										} else {
+											console.error("Attempted to set 'show_origin_point' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "show_position_point":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'show_position_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'show_position_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											element.show_position_point = modifier.value;
+										} else {
+											console.error("Attempted to set 'show_position_point' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "closed":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'closed' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'closed' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											element.closed = modifier.value;
+										} else {
+											console.error("Attempted to set 'closed' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "filled":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'filled' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'filled' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											element.filled = modifier.value;
+										} else {
+											console.error("Attempted to set 'filled' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "fill_color":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'fill_color' as it is a string! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'fill_color' as it is a string! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "string") {
+											element.fill_color = modifier.value;
+										} else {
+											console.error("Attempted to set 'fill_color' parameter with non-string modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "position.x":
+								if (modifier.mode === "add") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.position.x += modifier.value;
+										} else {
+											console.error("Attempted to add to 'position.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.position.x *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'position.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.position.x = modifier.value;
+										} else {
+											console.error("Attempted to set 'position.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "position.y":
+								if (modifier.mode === "add") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.position.y += modifier.value;
+										} else {
+											console.error("Attempted to add to 'position.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.position.y *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'position.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.position.y = modifier.value;
+										} else {
+											console.error("Attempted to set 'position.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "rotation":
+								if (modifier.mode === "add") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.rotation += modifier.value;
+										} else {
+											console.error("Attempted to add to 'rotation' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.rotation *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'rotation' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.rotation = modifier.value;
+										} else {
+											console.error("Attempted to set 'rotation' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "scale.x":
+								if (modifier.mode === "add") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.scale.x += modifier.value;
+										} else {
+											console.error("Attempted to add to 'scale.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.scale.x *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'scale.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.scale.x = modifier.value;
+										} else {
+											console.error("Attempted to set 'scale.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "scale.y":
+								if (modifier.mode === "add") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.scale.y += modifier.value;
+										} else {
+											console.error("Attempted to add to 'scale.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.scale.y *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'scale.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.scale.y = modifier.value;
+										} else {
+											console.error("Attempted to set 'scale.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "rotation_two":
+								if (modifier.mode === "add") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.rotation_two += modifier.value;
+										} else {
+											console.error("Attempted to add to 'rotation_two' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.rotation_two *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'rotation_two' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let element = rigObject?.elements.find(e => e.name === modifier.target);
+										if (!element) {
+											console.error("Failed to find an element with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											element.transforms.rotation_two = modifier.value;
+										} else {
+											console.error("Attempted to set 'rotation_two' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							default:
+								console.warn("Invalid modifier property in animation '" + animation.name + "'! Keyframe Index: " + currentKeyframeIndex + 1);
+								break;
+						}
+					} else if (modifier.target_type === "group") {
+						switch (modifier.property) {
+							case "visible":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'visible' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'visible' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											group.visible = modifier.value;
+										} else {
+											console.error("Attempted to set 'visible' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "show_origin_point":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'show_origin_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'show_origin_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the name '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											group.show_origin_point = modifier.value;
+										} else {
+											console.error("Attempted to set 'show_origin_point' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "show_position_point":
+								if (modifier.mode === "add") {
+									console.error("Cannot add to property 'show_position_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "multiply") {
+									console.error("Cannot multiply with property 'show_position_point' as it is a boolean! In animation '" + animation.name + "'.");
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "boolean") {
+											group.show_position_point = modifier.value;
+										} else {
+											console.error("Attempted to set 'show_position_point' parameter with non-boolean modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "position.x":
+								if (modifier.mode === "add") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.position.x += modifier.value;
+										} else {
+											console.error("Attempted to add to 'position.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.position.x *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'position.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.position.x = modifier.value;
+										} else {
+											console.error("Attempted to set 'position.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "position.y":
+								if (modifier.mode === "add") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.position.y += modifier.value;
+										} else {
+											console.error("Attempted to add to 'position.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.position.y *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'position.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.position.y = modifier.value;
+										} else {
+											console.error("Attempted to set 'position.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "rotation":
+								if (modifier.mode === "add") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.rotation += modifier.value;
+										} else {
+											console.error("Attempted to add to 'rotation' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.rotation *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'rotation' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.rotation = modifier.value;
+										} else {
+											console.error("Attempted to set 'rotation' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "scale.x":
+								if (modifier.mode === "add") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.scale.x += modifier.value;
+										} else {
+											console.error("Attempted to add to 'scale.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.scale.x *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'scale.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.scale.x = modifier.value;
+										} else {
+											console.error("Attempted to set 'scale.x' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "scale.y":
+								if (modifier.mode === "add") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.scale.y += modifier.value;
+										} else {
+											console.error("Attempted to add to 'scale.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.scale.y *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'scale.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.scale.y = modifier.value;
+										} else {
+											console.error("Attempted to set 'scale.y' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							case "rotation_two":
+								if (modifier.mode === "add") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.rotation_two += modifier.value;
+										} else {
+											console.error("Attempted to add to 'rotation_two' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "multiply") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.rotation_two *= modifier.value;
+										} else {
+											console.error("Attempted to multiply with 'rotation_two' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								} else if (modifier.mode === "set") {
+									try {
+										let group = rigObject?.groups.find(e => e.id === modifier.target);
+										if (!group) {
+											console.error("Failed to find an group with the id '" + modifier.target + "' in the loaded rig!");
+											return;
+										}
+										if (typeof modifier.value === "number") {
+											group.transforms.rotation_two = modifier.value;
+										} else {
+											console.error("Attempted to set 'rotation_two' parameter with non-number modifier value!");
+										}
+									} catch (e) {
+										console.error(e);
+									}
+								}
+								break;
+							default:
+								console.warn("Invalid modifier property in animation '" + animation.name + "'! Keyframe Index: " + currentKeyframeIndex + 1);
+								break;
+						}
+					}
+				});
+
+				
 			}
 		}, animationStep); //run a step through the animation per step in ms.
 	}
