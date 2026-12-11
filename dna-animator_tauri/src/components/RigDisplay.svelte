@@ -19,6 +19,7 @@
 	import Boolean from "./PropertiesExplorerComponents/Boolean.svelte";
 	import Color from "./PropertiesExplorerComponents/Color.svelte";
 	import VectorTwo from "./PropertiesExplorerComponents/VectorTwo.svelte";
+    import Text from "./PropertiesExplorerComponents/Text.svelte";
 
 	let canvas: HTMLCanvasElement;
 	let displayWidth = $state(0);
@@ -83,6 +84,8 @@
 	const zoomStep = 0.05;
 	const maxZoom = 20;
 	const minZoom = 0.1;
+
+	let animationName = $state("");
 
 	function CalculatePhysicalPositionFromRigCenter(
 		point: RigVector2,
@@ -1346,35 +1349,31 @@
 		}
 	}
 
+	/*
+	This method only plays animations without any interpolation for now.
+	*/
 	function PlayAnimation(animationName: string) {
-		const animation = pageState?.loadedRig?.animations.find(a => a.name === animationName);
+		console.log("Play Animation V2");
+		let animationFrameId = 0;
+		let animationStartTime = Date.now();
+		let lastKeyframe: RigAnimationKeyframe | undefined;
+
+		let animation = rigObject?.animations.find(a => a.name === animationName);
 		if (!animation) {
-			console.error("Failed to play animation '" + animationName + "', unable to find an animation with that name in the loaded rig!");
+			console.error("Failed to find animation with name '" + animationName + "' inside of the loaded rig!");
 			return;
 		}
-		let animationStartTime = Date.now();
-		let animationStep = 10;
-		let intervalId = setInterval(() => {
-			let currentMS = Date.now() - animationStartTime;
-			let currentKeyframe: RigAnimationKeyframe | undefined;
-			let currentKeyframeFixedTime;
-			let currentKeyframeIndex: number | undefined;
-			animation.keyframes.forEach((keyframe, index) => {
-				let fixedTime = keyframe.time_ms - (keyframe.time_ms % animationStep); //makes the keyframe timstamp line up with the animationStep
-				if (fixedTime === currentMS) {
-					currentKeyframe = keyframe;
-					currentKeyframeFixedTime = fixedTime;
-					currentKeyframeIndex = index;
-					return;
-				}
-			});
-			if (currentKeyframe && currentKeyframeFixedTime && currentKeyframeIndex && currentKeyframeIndex <= animation.keyframes.length - 2) {
-				// 0 initially for the first keyframe
-				let nextKeyframe = animation.keyframes[currentKeyframeIndex + 1];
-				if (!nextKeyframe) return;
-				let nextKeyframeTimeFixed = nextKeyframe.time_ms - (nextKeyframe.time_ms % animationStep);
-				let stepsUntilKeyframeReached = ((nextKeyframeTimeFixed - currentMS) - ((nextKeyframeTimeFixed - currentMS) % animationStep)) / animationStep;
-				nextKeyframe.modifiers.forEach((modifier, mIndex) => {
+
+		let rigSnapshot = $state.snapshot(rigObject);
+
+		function AnimationFrame() {
+			if (!animation) return;
+			let deltaTime = Date.now() - animationStartTime;
+			console.log("AnimationFrame", deltaTime);
+			animation?.keyframes.forEach((keyframe, index) => {
+				if (keyframe.time_ms <= deltaTime && lastKeyframe !== keyframe) {
+					//apply the modifiers because the keyframe is here or was passed.
+					keyframe.modifiers.forEach((modifier, mIndex) => {
 					if (modifier.target_type === "element") {
 						switch (modifier.property) {
 							case "visible":
@@ -1798,7 +1797,7 @@
 								}
 								break;
 							default:
-								console.warn("Invalid modifier property in animation '" + animation.name + "'! Keyframe Index: " + currentKeyframeIndex + 1);
+								console.warn("Invalid modifier property in animation '" + animation.name + "'!");
 								break;
 						}
 					} else if (modifier.target_type === "group") {
@@ -2158,15 +2157,25 @@
 								}
 								break;
 							default:
-								console.warn("Invalid modifier property in animation '" + animation.name + "'! Keyframe Index: " + currentKeyframeIndex + 1);
+								console.warn("Invalid modifier property in animation '" + animation.name + "'!");
 								break;
 						}
 					}
-				});
+					});
+				if (keyframe.modifiers.length <= 0 && rigSnapshot) {
+					appState.UpdatePageStateLoadedRig(pageId, rigSnapshot);
+				}
+				}
+			});
 
-				
+			if (deltaTime < animation.duration_ms) {
+				animationFrameId = requestAnimationFrame(AnimationFrame);
 			}
-		}, animationStep); //run a step through the animation per step in ms.
+		}
+
+		animationFrameId = requestAnimationFrame(AnimationFrame);
+
+		return () => cancelAnimationFrame(animationFrameId);
 	}
 
 	let canvasDataUrlDebounceTimer: any;
@@ -3615,6 +3624,13 @@
 					label="Visual Editing"
 					bind:value={visualEditingEnabled}
 				/>
+				<Text label="Animation Name" valueToShow={animationName} onValueChanged={(value) => {
+					animationName = value;
+				}} currentErrors={[]}/>
+				<button onclick={() => {
+					PlayAnimation(animationName);
+					showSettingsPanel = false;
+				}}>Play Animation</button>
 			</div>
 		</div>
 	{/if}

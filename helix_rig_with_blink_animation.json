@@ -450,14 +450,14 @@
               "target_type": "group",
               "mode": "set",
               "property": "scale.y",
-              "value": 0.1
+              "value": 0.01
             },
             {
               "target": "Right_Eye",
               "target_type": "group",
               "mode": "set",
               "property": "scale.y",
-              "value": 0.1
+              "value": 0.01
             }
           ]
         },

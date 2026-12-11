@@ -381,9 +381,6 @@ export const RigEventModeType = {
     play_animation_random: 'play_animation_random',
     set_state: 'set_state'
 } as const;
-
-
-
 export type RigEventModeType =
     (typeof RigEventModeType)[keyof typeof RigEventModeType];
 
@@ -455,7 +452,7 @@ export type RigLayeringOrderNodeType = (typeof RigLayeringOrderNodeType)[keyof t
 
 
 export interface RigActionGroupModifier {
-    target: string; //name of group
+    target: string; //id of group
     target_type: 'group';
     mode: 'set' | 'add' | 'multiply';
     property: RigGroupParameters;
