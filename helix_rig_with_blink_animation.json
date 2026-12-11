@@ -429,6 +429,17 @@
   "state_rules": [],
   "events": [],
   "poses": [],
+  "animation_groups": [
+    {
+      "id": "General"
+    },
+    {
+      "id": "Charging Started"
+    },
+    {
+      "id": "Tired"
+    }
+  ],
   "animations": [
     {
       "name": "Blink",
@@ -438,9 +449,7 @@
       "keyframes": [
         {
           "time_ms": 0,
-          "modifiers": [
-
-          ]
+          "modifiers": []
         },
         {
           "time_ms": 100,

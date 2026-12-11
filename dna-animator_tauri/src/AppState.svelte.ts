@@ -352,7 +352,8 @@ export const CreateDefaultAppConfig = (overrides: Partial<AppConfig> = {}): AppC
 export const CreateAllDefaultPageStates = (): PageState[] => {
     return [
         CreateDefaultPageState({ title: "Rig Playground", id: "rig_playground" }),
-        CreateDefaultPageState({ title: "Dashboard", id: "dashboard" })
+        CreateDefaultPageState({ title: "Dashboard", id: "dashboard" }),
+        CreateDefaultPageState({ title: "Rig Animator", id: "rig_animator" })
     ];
 };
 

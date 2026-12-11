@@ -483,10 +483,15 @@ export interface RigAnimationKeyframe {
 }
 export interface RigAnimation {
     name: string;
+    guid: string;
     anim_group_id: string;
     duration_ms: number;
     loop: boolean;
     keyframes: RigAnimationKeyframe[];
+};
+export interface RigAnimationGroup {
+    id: string;
+    guid: string; //cannot change once imported. Generated upon import and is "runtime" only.
 };
 
 
@@ -648,6 +653,7 @@ export interface RigObject {
     state_rules: RigStateRule[];
     events: RigEvent[];
     poses: RigPose[];
+    animation_groups: RigAnimationGroup[];
     animations: RigAnimation[];
     sensors: {
         required: HardwareSensors[];
@@ -717,6 +723,7 @@ export const createDefaultRigObject = (overrides: Partial<RigObject> = {}): RigO
         state_rules: [],
         events: [],
         poses: [],
+        animation_groups: [],
         animations: [],
         sensors: {
             required: [],
