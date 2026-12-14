@@ -686,7 +686,7 @@ export const RigObjectParameters = {
 export type RigObjectParameters = (typeof RigObjectParameters)[keyof typeof RigObjectParameters];
 
 export const createDefaultRigObject = (overrides: Partial<RigObject> = {}): RigObject => {
-    return {
+    let rigObject = {
         name: "New Rig",
         rig_version: "1.0.0",
         rig_structure_version: "2.8",
@@ -733,6 +733,48 @@ export const createDefaultRigObject = (overrides: Partial<RigObject> = {}): RigO
         previewRender: "",
         ...overrides,
     };
+
+    rigObject.groups.forEach((group) => {
+        group.guid = crypto.randomUUID();
+        group.transforms = {
+            position: {
+                x: 0,
+                y: 0,
+            },
+            rotation: 0,
+            scale: {
+                x: 1,
+                y: 1,
+            },
+            rotation_two: 0,
+        };
+    });
+
+    rigObject.elements.forEach((element) => {
+        element.guid = crypto.randomUUID();
+        element.transforms = {
+            position: {
+                x: 0,
+                y: 0,
+            },
+            rotation: 0,
+            scale: {
+                x: 1,
+                y: 1,
+            },
+            rotation_two: 0,
+        };
+    });
+
+    rigObject.animations.forEach((animation) => {
+        animation.guid = crypto.randomUUID();
+    });
+
+    rigObject.animation_groups.forEach((animationGroup) => {
+        animationGroup.guid = crypto.randomUUID();
+    });
+
+    return rigObject;
 };
 
 

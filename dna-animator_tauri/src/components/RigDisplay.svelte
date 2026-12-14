@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 	import {
 		appState,
 		VisualEditorModes,
@@ -2180,7 +2180,8 @@
 
 	let canvasDataUrlDebounceTimer: any;
 	$effect(() => {
-		//save preview render to rigObject on every change
+		untrack(() => {
+			//save preview render to rigObject on every change
 		const rigPosition = $state.snapshot(rigObject);
 		if (rigObject) {
 			if (canvasDataUrlDebounceTimer)
@@ -2190,6 +2191,8 @@
 				console.log("Saved rig preview");
 			}, 1000);
 		}
+		});
+		
 	});
 
 	$effect(() => {
@@ -3837,6 +3840,8 @@
 
 	#rig-display {
 		width: 100%;
+		height: 100%;
+		margin-bottom: 25px;
 		aspect-ratio: 1;
 		z-index: 1;
 		position: absolute;

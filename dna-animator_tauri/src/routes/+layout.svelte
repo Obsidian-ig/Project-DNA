@@ -14,22 +14,25 @@
 	let debounceTimer: any;
 
 	$effect(() => {
+		//$inspect.trace();
 		const states = $state.snapshot(appState.pageStates);
 		const config = $state.snapshot(appState.config);
 		untrack(() => {
+			//console.log("untrack");
 			if (debounceTimer) clearTimeout(debounceTimer);
 			debounceTimer = setTimeout(async () => {
 				if (!debounce) {
 					debounce = true;
-					console.log('Started debounce!');
+					//console.log('Started debounce!');
 				} else {
+					console.log("update");
 					const canvas = await html2canvas(document.body);
 					const image = canvas.toDataURL('image/png');
 					let stateToUpdate = states.find(s => s.id === (page.data as PageConfig).id) as PageState;
 					if (stateToUpdate) {
 						stateToUpdate.page_preview = image;
 						appState.UpdatePageStatePartial(stateToUpdate.id, stateToUpdate);
-						console.log("Saved preview image");
+						//console.log("Saved preview image");
 					}
 					if (!await platformApi.saveOrCreateFile(await join(await appDataDir(), "page_states.json"), JSON.stringify(states))) {
 						console.error("Failed to save page states to file!");
@@ -39,14 +42,12 @@
 					}
 					appState.UpdateTheme();
 					debounce = false;
-					console.log('Ended debounce!');
-					console.log('Saved pageStates to local storage!');
+					//console.log('Ended debounce!');
+					//console.log('Saved pageStates to local storage!');
 				}
-			}, 100);
+			}, 300);
 		});
-		return () => {
-			if (debounceTimer) clearTimeout(debounceTimer);
-		};
+		
 	});
 </script>
 

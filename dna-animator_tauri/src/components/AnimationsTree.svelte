@@ -391,6 +391,7 @@
                         class="rig-node-select-button"
                         onclick={(e) => {
                             e.stopPropagation();
+                            console.log('click');
                             if (rigObject)
                                 appState.UpdatePageStateSelectedNode(pageId, {
                                     node_type: DNARig.SelectedNodeType.Group,
@@ -455,6 +456,7 @@
             class="rig-node-select-button"
             onclick={(e) => {
                 e.stopPropagation();
+                console.log('click');
                 if (rigObject)
                     appState.UpdatePageStateSelectedNode(pageId, {
                         node_type: DNARig.SelectedNodeType.Element,

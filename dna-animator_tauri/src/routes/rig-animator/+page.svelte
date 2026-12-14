@@ -81,6 +81,7 @@
 	function closeRig() {
 		console.log("Close rig");
 		if (!pageState) return;
+		rigObject = null;
 		appState.UpdatePageStateLoadedRig(pageId, null);
 		appState.UpdatePageStateLoadedRigFilePath(pageId, null);
 		appState.UpdatePageStateSelectedNode(pageId, null);
@@ -125,40 +126,6 @@
 		}
 		let rigObject: RigObject | null = JSON.parse(fileData) as RigObject;
 		rigObject = createDefaultRigObject(rigObject);
-		if (rigObject) {
-			//create the runtime transforms in the object.
-			rigObject.groups.forEach((group) => {
-				group.guid = crypto.randomUUID();
-				group.transforms = {
-					position: {
-						x: 0,
-						y: 0,
-					},
-					rotation: 0,
-					scale: {
-						x: 1,
-						y: 1,
-					},
-					rotation_two: 0,
-				};
-			});
-
-			rigObject.elements.forEach((element) => {
-				element.guid = crypto.randomUUID();
-				element.transforms = {
-					position: {
-						x: 0,
-						y: 0,
-					},
-					rotation: 0,
-					scale: {
-						x: 1,
-						y: 1,
-					},
-					rotation_two: 0,
-				};
-			});
-		}
 		appState.UpdatePageStateExpandedNodes(pageId, []);
 		appState.UpdatePageStateLoadedRig(pageId, rigObject);
 		appState.UpdatePageStateLoadedRigFilePath(pageId, selectedFilePath);
@@ -411,6 +378,7 @@
 
 			//remove elements/groups inside the expanded nodes that don't exist in the rig elements/groups.
 			pageState.expandedNodes?.slice().forEach((n) => {
+				if (!rigObject) return;
 				if (n.node_type === SelectedNodeType.Element) {
 					let elementExists = false;
 					rigObject.elements.forEach((e) => {
@@ -448,6 +416,10 @@
 				}
 			});
 		}
+	});
+
+	$effect(() => {
+		console.log($state.snapshot(pageState?.selectedNode));
 	});
 </script>
 

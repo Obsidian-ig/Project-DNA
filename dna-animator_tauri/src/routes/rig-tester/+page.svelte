@@ -164,40 +164,6 @@ Ideas/Plans:
 		}
 		let rigObject: RigObject | null = JSON.parse(fileData) as RigObject;
 		rigObject = createDefaultRigObject(rigObject);
-		if (rigObject) {
-			//create the runtime transforms in the object.
-			rigObject.groups.forEach((group) => {
-				group.guid = crypto.randomUUID();
-				group.transforms = {
-					position: {
-						x: 0,
-						y: 0,
-					},
-					rotation: 0,
-					scale: {
-						x: 1,
-						y: 1,
-					},
-					rotation_two: 0,
-				};
-			});
-
-			rigObject.elements.forEach((element) => {
-				element.guid = crypto.randomUUID();
-				element.transforms = {
-					position: {
-						x: 0,
-						y: 0,
-					},
-					rotation: 0,
-					scale: {
-						x: 1,
-						y: 1,
-					},
-					rotation_two: 0,
-				};
-			});
-		}
 		appState.UpdatePageStateExpandedNodes(pageId, []);
 		appState.UpdatePageStateLoadedRig(pageId, rigObject);
 		appState.UpdatePageStateLoadedRigFilePath(pageId, selectedFilePath);
