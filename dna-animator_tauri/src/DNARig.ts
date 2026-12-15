@@ -777,6 +777,26 @@ export const createDefaultRigObject = (overrides: Partial<RigObject> = {}): RigO
     return rigObject;
 };
 
+//It would be best if I could dynamically check every field from the given rig object against a completed rig object.
+//Or else I will have to manually check most fields and update this method everytime the rig structure changes.
+
+export function ValidateRigObject(rigObject: RigObject): { valid: boolean, error_message: string } {
+
+    Object.entries(rigObject).forEach((entry, entryIndex) => {
+
+
+
+        if (typeof entry[1] === "string") {
+            if (!entry[1]) return { valid: false, error_message: "Rig parameter '" + entry[0] + "' is empty!" };
+        }
+    });
+
+    return {
+        valid: false,
+        error_message: "Not Implemented."
+    };
+}
+
 
 export const NodeType = {
     Root: 'Root',
