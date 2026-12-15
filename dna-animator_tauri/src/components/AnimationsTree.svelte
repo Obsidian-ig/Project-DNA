@@ -59,46 +59,40 @@
                 return newGroup;
             }
 
-            function CreateNewElement(groupId: string) {
+            function CreateNewAnimation(groupId: string) {
                 if (!rigObject) return;
-                let newElements = rigObject.elements.filter((el) =>
-                    el.name.includes("New_Element_"),
+                let newAnimations = rigObject.animations.filter((el) =>
+                    el.name.includes("New_Animation_"),
                 );
                 let numberToUse = 0;
                 let highestNumberUsed = -1;
-                if (newElements && newElements.length > 0) {
-                    newElements.forEach((element) => {
-                        let elementNumber = Number.parseInt(
-                            element.name.split("_")[2],
+                if (newAnimations && newAnimations.length > 0) {
+                    newAnimations.forEach((animation) => {
+                        let animationNumber = Number.parseInt(
+                            animation.name.split("_")[2],
                         );
-                        if (elementNumber > highestNumberUsed)
-                            highestNumberUsed = elementNumber;
+                        if (animationNumber > highestNumberUsed)
+                            highestNumberUsed = animationNumber;
                     });
                     numberToUse = highestNumberUsed + 1;
                 }
-                let newElement: DNARig.RigElement =
-                    DNARig.CreateDefaultRigElement(numberToUse, groupId);
-                if (!groupId) {
-                    rigObject.layering_order.push({
-                        type: DNARig.RigLayeringOrderNodeType.Element,
-                        id: newElement.name,
-                    });
-                }
-                return newElement;
+                let newAnimation: DNARig.RigAnimation =
+                    DNARig.CreateDefaultRigAnimation(numberToUse, groupId);
+                return newAnimation;
             }
 
             if (target.classList.contains("group-node")) {
-                let group = rigObject.groups.find((g) => g.id === target.id);
+                let group = rigObject.animation_groups.find((g) => g.guid === target.id);
                 if (!group || !rigObject) return;
                 currentContextMenuOptions = {
                     options: [
                         {
-                            label: "Add New Element",
+                            label: "Add New Animation",
                             action: () => {
                                 if (!rigObject) return;
-                                let newElement = CreateNewElement(group.id);
-                                if (!newElement) return;
-                                rigObject.elements.push(newElement);
+                                let newAnimation = CreateNewAnimation(group.guid);
+                                if (!newAnimation) return;
+                                rigObject.animations.push(newAnimation);
                             },
                         },
                         {
@@ -140,14 +134,6 @@
                             },
                         },
                         {
-                            label: group.visible
-                                ? "Hide Group"
-                                : "Render Group",
-                            action: () => {
-                                group.visible = !group.visible;
-                            },
-                        },
-                        {
                             label: "Duplicate Group",
                             action: () => {
                                 let clone: DNARig.RigGroup = JSON.parse(
@@ -155,20 +141,16 @@
                                 );
                                 clone.id = clone.id + "_Clone";
                                 clone.guid = crypto.randomUUID();
-                                rigObject.groups.push(clone);
-                                rigObject.elements.forEach((e) => {
-                                    if (e.group_id !== group.id) return;
-                                    let elementClone: DNARig.RigElement =
+                                rigObject.animation_groups.push(clone);
+                                rigObject.animations.forEach((e) => {
+                                    if (e.anim_group_id !== group.id) return;
+                                    let animationClone: DNARig.RigAnimation =
                                         JSON.parse(JSON.stringify(e));
-                                    elementClone.guid = crypto.randomUUID();
-                                    elementClone.group_id = clone.id;
-                                    elementClone.name =
-                                        clone.id + "_" + elementClone.name;
-                                    rigObject.elements.push(elementClone);
-                                });
-                                rigObject.layering_order.push({
-                                    type: DNARig.RigLayeringOrderNodeType.Group,
-                                    id: clone.id,
+                                    animationClone.guid = crypto.randomUUID();
+                                    animationClone.anim_group_id = clone.id;
+                                    animationClone.name =
+                                        clone.id + "_" + animationClone.name;
+                                    rigObject.animations.push(animationClone);
                                 });
                             },
                         },
@@ -176,80 +158,19 @@
                             label: "Delete Group",
                             action: () => {
                                 if (!pageState || !rigObject) return;
-                                let layerIndex =
-                                    rigObject.layering_order.findIndex(
-                                        (n) =>
-                                            n.type ===
-                                                DNARig.RigLayeringOrderNodeType
-                                                    .Group && n.id === group.id,
-                                    );
-                                rigObject.layering_order.splice(layerIndex, 1);
-                                let expandedIndex =
-                                    pageState.expandedNodes?.findIndex(
-                                        (n) =>
-                                            n.node_type ===
-                                                DNARig.SelectedNodeType.Group &&
-                                            n.node_guid === group.guid,
-                                    ) ?? -1;
-                                let groupElementGuids = new Set(
-                                    rigObject.elements
-                                        .filter(
-                                            (element) =>
-                                                element.group_id === group.id,
-                                        )
-                                        .map((element) => element.guid),
-                                );
-                                for (
-                                    let frameIndex =
-                                        pageState.nodeFrames.length - 1;
-                                    frameIndex >= 0;
-                                    frameIndex--
-                                ) {
-                                    let details =
-                                        pageState.nodeFrames[frameIndex]
-                                            .node_deets;
-                                    let ownerGuid =
-                                        "node_guid" in details
-                                            ? details.node_guid
-                                            : "parent_node_guid" in details
-                                              ? details.parent_node_guid
-                                              : null;
-                                    if (
-                                        (details.node_type ===
-                                            DNARig.SelectedNodeType.Group &&
-                                            details.node_guid === group.guid) ||
-                                        (ownerGuid !== null &&
-                                            groupElementGuids.has(ownerGuid))
-                                    ) {
-                                        pageState.nodeFrames.splice(
-                                            frameIndex,
-                                            1,
-                                        );
-                                    }
-                                }
-                                if (expandedIndex && expandedIndex !== -1) {
-                                    console.log(
-                                        "deleted expanded node at index: " +
-                                            expandedIndex.toString(),
-                                    );
-                                    pageState.expandedNodes?.splice(
-                                        expandedIndex,
-                                        1,
-                                    );
-                                }
-                                rigObject.elements.slice().forEach((e) => {
-                                    if (e.group_id !== group.id) return;
-                                    rigObject.elements.splice(
-                                        rigObject.elements.findIndex(
+                                rigObject.animations.slice().forEach((e) => {
+                                    if (e.anim_group_id !== group.id) return;
+                                    rigObject.animations.splice(
+                                        rigObject.animations.findIndex(
                                             (e2) =>
                                                 e2.name === e.name &&
-                                                e2.group_id === e.group_id,
+                                                e2.anim_group_id === e.anim_group_id,
                                         ),
                                         1,
                                     );
                                 });
-                                rigObject.groups.splice(
-                                    rigObject.groups.findIndex(
+                                rigObject.animation_groups.splice(
+                                    rigObject.animation_groups.findIndex(
                                         (g) => g.id === group.id,
                                     ),
                                     1,
@@ -258,9 +179,9 @@
                         },
                     ],
                 };
-            } else if (target.classList.contains("element-node")) {
+            } else if (target.classList.contains("animation-node")) {
                 let animation = rigObject.animations.find(
-                    (el) => el.name === target.id,
+                    (el) => el.guid === target.id,
                 );
                 if (!animation) return;
                 currentContextMenuOptions = {
@@ -343,7 +264,7 @@
                     selectedNode?.node_guid === group.guid
                         ? 'selected'
                         : ''}"
-                    id={group.id}
+                    id={group.guid}
                 >
                     <!--Group Element-->
                     <button
@@ -430,7 +351,7 @@
             {/if}
         {/each}
         {#each pageState?.loadedRig?.animations as animation, animationIndex}
-            {#if animation}
+            {#if animation && animation.anim_group_id === ""}
                 <!--render animation node-->
                 {@render AnimationNode(animation, true)}
             {/if}
@@ -449,7 +370,7 @@
         selectedNode.node_guid === animation.guid
             ? 'selected'
             : ''}"
-        id={animation.name}
+        id={animation.guid}
         data-group={animation.anim_group_id}
     >
         <button

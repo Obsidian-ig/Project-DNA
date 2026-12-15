@@ -381,7 +381,7 @@
 				if (!rigObject) return;
 				if (n.node_type === SelectedNodeType.Element) {
 					let elementExists = false;
-					rigObject.elements.forEach((e) => {
+					rigObject.animations.forEach((e) => {
 						if (e.guid === n.node_guid) elementExists = true;
 					});
 					if (!elementExists) {
@@ -393,12 +393,12 @@
 							1,
 						);
 						console.log(
-							"Removed unused element node from expandedElements",
+							"Removed unused animation node from expandedElements",
 						);
 					}
 				} else if (n.node_type === SelectedNodeType.Group) {
 					let groupExists = false;
-					rigObject.groups.forEach((g) => {
+					rigObject.animation_groups.forEach((g) => {
 						if (g.guid === n.node_guid) groupExists = true;
 					});
 					if (!groupExists) {

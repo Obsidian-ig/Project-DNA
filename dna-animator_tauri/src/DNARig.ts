@@ -489,6 +489,17 @@ export interface RigAnimation {
     loop: boolean;
     keyframes: RigAnimationKeyframe[];
 };
+export const CreateDefaultRigAnimation = (numberToUse: number, groupId: string, overrides: Partial<RigAnimation> = {}): RigAnimation => {
+    return {
+        name: overrides.name ?? "New_Animation_" + numberToUse,
+        guid: overrides.guid ?? crypto.randomUUID(),
+        duration_ms: overrides.duration_ms ?? 1000,
+        anim_group_id: overrides.anim_group_id ?? groupId ?? "",
+        loop: overrides.loop ?? false,
+        keyframes: overrides.keyframes ?? []
+    };
+};
+
 export interface RigAnimationGroup {
     id: string;
     guid: string; //cannot change once imported. Generated upon import and is "runtime" only.
