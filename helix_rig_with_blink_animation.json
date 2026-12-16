@@ -443,7 +443,7 @@
   "animations": [
     {
       "name": "Blink",
-      "anim_group_id": "blinking",
+      "anim_group_id": "General",
       "duration_ms": 500,
       "loop": false,
       "keyframes": [

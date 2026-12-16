@@ -90,7 +90,7 @@
                             label: "Add New Animation",
                             action: () => {
                                 if (!rigObject) return;
-                                let newAnimation = CreateNewAnimation(group.guid);
+                                let newAnimation = CreateNewAnimation(group.id);
                                 if (!newAnimation) return;
                                 rigObject.animations.push(newAnimation);
                             },
@@ -341,16 +341,18 @@
                 </div>
                 {#if expandedNodes?.find((n) => n.node_type === DNARig.SelectedNodeType.Group && n.node_guid === group?.guid)}
                     <!--group is expanded, should loop through its elements-->
-                    {#each rigObject?.animations.filter((a) => a.anim_group_id === group?.id) as animation}
+                    {#each rigObject.animations.filter((a) => a.anim_group_id === group?.id) as animation}
+                        {console.log("Animation test")}
                         {#if animation}
                             <!--render animation node-->
+                            {console.log("render animation", animation.name)}
                             {@render AnimationNode(animation, false)}
                         {/if}
                     {/each}
                 {/if}
             {/if}
         {/each}
-        {#each pageState?.loadedRig?.animations as animation, animationIndex}
+        {#each rigObject.animations as animation, animationIndex}
             {#if animation && animation.anim_group_id === ""}
                 <!--render animation node-->
                 {@render AnimationNode(animation, true)}

@@ -7,6 +7,7 @@
     import { Pane, Splitpanes } from "svelte-splitpanes";
     import AnimationsTree from "../../components/AnimationsTree.svelte";
     import RigDisplay from "../../components/RigDisplay.svelte";
+    import AnimationTimeline from "../../components/AnimationTimeline.svelte";
 
     const pageId = "rig_animator";
 	let savedChanges = $state(true);
@@ -439,7 +440,7 @@
 					<RigDisplay {pageId} />
 				</Pane>
 				<Pane snapSize={3}>
-					<!--Device Sensor Settings/Simulation-->
+					<AnimationTimeline {pageId} />
 				</Pane>
 			</Splitpanes>
 		</Pane>
