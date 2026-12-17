@@ -418,10 +418,6 @@
 			});
 		}
 	});
-
-	$effect(() => {
-		console.log($state.snapshot(pageState?.selectedNode));
-	});
 </script>
 
 <svelte:head>

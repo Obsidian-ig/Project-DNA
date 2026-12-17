@@ -1,13 +1,7 @@
 <script lang="ts">
-	let { label, valueToShow, onValueChanged, currentErrors }: { label: string; valueToShow: string, onValueChanged: (value: string) => void, currentErrors: string[] } = $props();
+    import { WaitUntilUserDoneTyping } from "$lib/Util/Debounce";
 
-	function WaitUntilUserDoneTyping<T extends (...args: any[]) => void>(func: T, delay = 500) {
-		let timer: ReturnType<typeof setTimeout>;
-		return (...args: Parameters<T>) => {
-			clearTimeout(timer);
-			timer = setTimeout(() => func(...args), delay);
-		};
-	}
+	let { label, valueToShow, onValueChanged, currentErrors }: { label: string; valueToShow: string, onValueChanged: (value: string) => void, currentErrors: string[] } = $props();
 
 	const HandleTextInput = WaitUntilUserDoneTyping((e) => {
 		onValueChanged(e.target.value);
