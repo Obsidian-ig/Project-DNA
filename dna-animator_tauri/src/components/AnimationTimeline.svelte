@@ -1,7 +1,10 @@
 <script lang="ts">
     import { WaitUntilUserDoneTyping } from "$lib/Util/Debounce";
-    import { appState } from "../AppState.svelte";
-    import { SelectedNodeType } from "../DNARig";
+    import { appState, TrackType } from "../AppState.svelte";
+    import { NodeType, SelectedNodeType } from "../DNARig";
+    import RigTree from "./RigTree.svelte";
+    import downArrowIcon from "$lib/assets/down-arrow-icon-white.png";
+    import { Position } from "@tauri-apps/api/dpi";
 
     let { pageId }: { pageId: string } = $props();
     let pageState = $derived(
@@ -100,9 +103,11 @@
                 </svg>
             </button>
 
-            <button class="timeline-controls-button" aria-label="Previous Keyframe" onclick={() => {
-
-            }}>
+            <button
+                class="timeline-controls-button"
+                aria-label="Previous Keyframe"
+                onclick={() => {}}
+            >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="24"
@@ -287,11 +292,17 @@
             </button>
         </div>
     </div>
+
     <div class="timeline-tracks-container">
         <!--This should hold the tracks/rig node tracks, and the actual timeline and keyframes-->
+
+        <!--WORKING HERE-->
         <div class="rig-node-tracks-container">
             <!--On the very left-->
+            <!--Render Rig Node Tracks Here-->
+            {@render RigNodeTrack(rigObject?.name ?? "", TrackType.Root, "")}
         </div>
+
         <div class="timeline-container">
             <!--To the right of the rig node tracks container-->
             <div class="timestamps-header-container">
@@ -303,6 +314,106 @@
         </div>
     </div>
 </div>
+
+<!--
+Last working on note:
+-Need to add indentations to the tracks, right now they are all just at the 'start'.
+-Need to add the 'other-track' class to make it easier to distinguish between two different tracks.
+-Need to make the header bar stay fixed where it is so that way the rig node tracks lines up with the animation timeline tracks.
+
+
+
+-->
+
+{#snippet TransformTracks(
+    parentNodeGuid: string,
+    parentNodeTrackType: TrackType
+)}
+    {@render RigNodeTrack(
+        "Position",
+        TrackType.Position,
+        "",
+        parentNodeTrackType,
+        parentNodeGuid,
+    )}
+    {@render RigNodeTrack(
+        "Rotation",
+        TrackType.Rotation,
+        "",
+        parentNodeTrackType,
+        parentNodeGuid,
+    )}
+    {@render RigNodeTrack(
+        "Scale",
+        TrackType.Scale,
+        "",
+        parentNodeTrackType,
+        parentNodeGuid,
+    )}
+    {@render RigNodeTrack(
+        "Rotation Two",
+        TrackType.Rotation_Two,
+        "",
+        parentNodeTrackType,
+        parentNodeGuid,
+    )}
+{/snippet}
+
+{#snippet RigNodeTrack(
+    trackLabel: string,
+    trackType: TrackType,
+    nodeGuid: string,
+    parentTrackType?: TrackType,
+    parentNodeGuid?: string,
+)}
+    <!--Rig Node Track Template-->
+    <div
+        class="rig-node-track {trackType === TrackType.Root
+            ? 'root-track'
+            : ''}"
+    >
+        {#if trackType !== TrackType.Rotation && trackType !== TrackType.Rotation_Two}
+            <button class="rig-node-track-expand-button">
+                <img
+                    class="rig-node-track-expand-icon"
+                    src={downArrowIcon}
+                    alt="Expand/Collapse Arrow"
+                />
+            </button>
+        {/if}
+        <p class="rig-node-track-label">{trackLabel}</p>
+    </div>
+    {#if trackType === TrackType.Root}
+        <!--Render transform tracks-->
+        {@render TransformTracks(nodeGuid, TrackType.Root)}
+        {#if rigObject?.groups.length}
+            {#each rigObject.groups as group}
+                {@render RigNodeTrack(group.id, TrackType.Group, group.guid)}
+            {/each}
+        {/if}
+    {:else if trackType === TrackType.Group}
+        {@render TransformTracks(nodeGuid, TrackType.Group)}
+        {#each rigObject?.elements.filter((e) => e.group_id === trackLabel) as element}
+            {@render RigNodeTrack(element.name, NodeType.Element, element.guid)}
+        {/each}
+    {:else if trackType === TrackType.Element}
+        {@render TransformTracks(nodeGuid, TrackType.Element)}
+    {:else if trackType === TrackType.Position}
+        <div class="rig-node-track">
+            <p class="rig-node-track-label">X</p>
+        </div>
+        <div class="rig-node-track">
+            <p class="rig-node-track-label">Y</p>
+        </div>
+    {:else if trackType === TrackType.Scale}
+        <div class="rig-node-track">
+            <p class="rig-node-track-label">X</p>
+        </div>
+        <div class="rig-node-track">
+            <p class="rig-node-track-label">Y</p>
+        </div>
+    {/if}
+{/snippet}
 
 <style>
     .animation-timeline-panel {
@@ -322,6 +433,7 @@
         padding-right: 10px;
         background-color: var(--bg);
         align-items: center;
+        border-bottom: solid 1px var(--border-muted);
 
         .animation-info-container {
             width: 15%;
@@ -400,8 +512,28 @@
         flex-direction: column;
         width: 40%;
         height: 100%;
-
         background-color: var(--bg-light);
+        padding-top: 35px;
+        border-right: solid 1px var(--border-muted);
+        overflow-y: scroll;
+    }
+
+    .rig-node-track {
+        display: flex;
+        gap: 10px;
+        background-color: var(--bg);
+        padding-left: 20px;
+        height: 30px;
+        align-items: center;
+
+        &.other-track {
+            background-color: var(--bg-dark);
+        }
+
+        .rig-node-track-expand-icon {
+            width: 20px;
+            height: 12px;
+        }
     }
 
     .timeline-container {

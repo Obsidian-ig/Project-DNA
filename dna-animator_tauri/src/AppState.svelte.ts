@@ -158,6 +158,17 @@ export interface PageState {
     page_preview: string; //image data url for the page preview
 }
 
+export const TrackType = {
+    Root: "Root",
+    Group: "Group",
+    Element: "Element",
+    Position: "Position",
+    Scale: "Scale",
+    Rotation: "Rotation",
+    Rotation_Two: "Rotation_Two"
+} as const;
+export type TrackType = (typeof TrackType)[keyof typeof TrackType];
+
 export const CreateDefaultPageState = (overrides: Partial<PageState> = {}): PageState => {
     return {
         title: "Title",
