@@ -56,7 +56,7 @@ class PlatformApi {
                 } else {
                     console.warn("Page States file didn't exist in app data. Creating.");
                     const defaultPageStates = CreateAllDefaultPageStates();
-                    await writeTextFile(filePath, JSON.stringify({"page_states": defaultPageStates}), {baseDir: BaseDirectory.AppData});
+                    await writeTextFile(filePath, JSON.stringify(defaultPageStates), {baseDir: BaseDirectory.AppData});
                     return defaultPageStates;
                 }
             } catch (e) {
