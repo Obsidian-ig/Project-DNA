@@ -153,9 +153,18 @@ export interface PageState {
     rigErrorMessages: string[];
     watchRules: PageWatchRule[];
     rigRestorePoints: RigObject[];
-    change_history: Change[];
-    undone_change_history: Change[];
-    page_preview: string; //image data url for the page preview
+    changeHistory: Change[];
+    undoneChangeHistory: Change[];
+    pagePreview: string; //image data url for the page preview
+    expandedTracks: NodeTrack[];
+    selectedTrack: NodeTrack | null | undefined;
+}
+
+export interface NodeTrack {
+    id: string;
+    guid: string;
+    trackType: TrackType;
+    parentNodeGuid?: string;
 }
 
 export const TrackType = {
@@ -197,9 +206,11 @@ export const CreateDefaultPageState = (overrides: Partial<PageState> = {}): Page
         disableAllDebugOptions: false,
         showGridOverlay: false,
         rigRestorePoints: [],
-        change_history: [],
-        undone_change_history: [],
-        page_preview: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'><rect width='100%' height='100%' fill='black'/></svg>",
+        changeHistory: [],
+        undoneChangeHistory: [],
+        pagePreview: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'><rect width='100%' height='100%' fill='black'/></svg>",
+        expandedTracks: [],
+        selectedTrack: null,
         ...overrides
     };
 };
@@ -390,7 +401,7 @@ class AppState {
         if (this.crashStatus === "0" && this.config.settings.find(s => s.id === "clear_change_histories_on_app_start")?.value === true) {
             //clear da histories
             this.pageStates.forEach((ps) => {
-                ps.change_history = [];
+                ps.changeHistory = [];
             });
             console.log("Cleared change histories.");
         }
@@ -576,7 +587,7 @@ class AppState {
             console.log("Failed to find page state with id: '" + pageStateId + "'!");
             return;
         }
-        pageState.change_history.push(change);
+        pageState.changeHistory.push(change);
     }
     UndoLastChangeFromPageStateHistory(pageStateId: string) {
         let pageState = this.pageStates.find(ps => ps.id === pageStateId);
@@ -585,9 +596,9 @@ class AppState {
             return;
         }
         if (!pageState.loadedRig) return;
-        let removedChange = pageState.change_history.splice(pageState.change_history.length - 1, 1)[0];
+        let removedChange = pageState.changeHistory.splice(pageState.changeHistory.length - 1, 1)[0];
         if (!removedChange) return;
-        pageState.undone_change_history.push(removedChange);
+        pageState.undoneChangeHistory.push(removedChange);
         switch (removedChange.node_type) {
             case "Root":
                 switch (removedChange.changed_property) {
@@ -956,9 +967,9 @@ class AppState {
             return;
         }
         if (!pageState.loadedRig) return;
-        let redoneChange = pageState.undone_change_history.splice(pageState.undone_change_history.length - 1, 1)[0];
+        let redoneChange = pageState.undoneChangeHistory.splice(pageState.undoneChangeHistory.length - 1, 1)[0];
         if (!redoneChange) return;
-        pageState.change_history.push(redoneChange);
+        pageState.changeHistory.push(redoneChange);
         switch (redoneChange.node_type) {
             case "Root":
                 switch (redoneChange.changed_property) {

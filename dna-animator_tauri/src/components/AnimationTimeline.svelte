@@ -1,6 +1,6 @@
 <script lang="ts">
     import { WaitUntilUserDoneTyping } from "$lib/Util/Debounce";
-    import { appState, TrackType } from "../AppState.svelte";
+    import { appState, TrackType, type NodeTrack } from "../AppState.svelte";
     import { NodeType, SelectedNodeType } from "../DNARig";
     import RigTree from "./RigTree.svelte";
     import downArrowIcon from "$lib/assets/down-arrow-icon-white.png";
@@ -25,6 +25,8 @@
     let animationPlaying = $state(false);
     let animationLooping = $state(false);
     let currentTimestamp = $state(234); //in MS
+
+    let renderedNodeTracks: NodeTrack[] = [];
 
     const handleAnimationNameInput = WaitUntilUserDoneTyping((e) => {
         e.target.value = e.target.value.trim();
@@ -54,9 +56,35 @@
 
     $effect(() => {
         let placeholder = $state.snapshot(animation);
-
         animationNameErrorText = ""; //force the error text to reset
     });
+
+
+
+    function GetTrackClassNameToUse(
+    trackLabel: string,
+    trackType: TrackType,
+    nodeGuid: string,
+    parentTrackType?: TrackType,
+    parentNodeGuid?: string,
+    parentNodeIsInGroup?: boolean): string {
+        let exists = parentNodeGuid ? renderedNodeTracks.find(n => n.parentNodeGuid === parentNodeGuid && n.trackType === trackType && n.id === trackLabel) : renderedNodeTracks.find(n => n.guid === nodeGuid);
+        if (!exists) renderedNodeTracks.push({
+            id: trackLabel,
+            guid: nodeGuid,
+            trackType: trackType,
+            parentNodeGuid: parentNodeGuid
+        });
+        let index = renderedNodeTracks.findIndex(n => n.guid === nodeGuid);
+        if (index == null) {
+            console.error("Unable to find index for node track '" + trackLabel + "'!");
+            return "error-track";
+        }
+        console.log(index, trackLabel);
+        if (index % 2 === 0) return "";
+        return "other-track";
+    }
+
 
     /*
     
@@ -298,11 +326,18 @@
 
         <!--WORKING HERE-->
         <div class="rig-node-tracks-container">
-            <!--On the very left-->
-            <!--Render Rig Node Tracks Here-->
-            {@render RigNodeTrack(rigObject?.name ?? "", TrackType.Root, "")}
+            <div class="rig-node-tracks-container-header">
+                <!--This just add the heading fixed spacing to make it blend next to the actual timeline tracks.-->
+            </div>
+            <div class="rig-node-tracks">
+                {@render RigNodeTrack(
+                    rigObject?.name ?? "",
+                    TrackType.Root,
+                    "",
+                )}
+                <!--dynamically renders the rest of the tracks-->
+            </div>
         </div>
-
         <div class="timeline-container">
             <!--To the right of the rig node tracks container-->
             <div class="timestamps-header-container">
@@ -320,14 +355,12 @@ Last working on note:
 -Need to add indentations to the tracks, right now they are all just at the 'start'.
 -Need to add the 'other-track' class to make it easier to distinguish between two different tracks.
 -Need to make the header bar stay fixed where it is so that way the rig node tracks lines up with the animation timeline tracks.
-
-
-
 -->
 
+<!--This just renders all of the transform tracks-->
 {#snippet TransformTracks(
     parentNodeGuid: string,
-    parentNodeTrackType: TrackType
+    parentNodeTrackType: TrackType,
 )}
     {@render RigNodeTrack(
         "Position",
@@ -365,12 +398,30 @@ Last working on note:
     nodeGuid: string,
     parentTrackType?: TrackType,
     parentNodeGuid?: string,
+    parentNodeIsInGroup?: boolean
 )}
     <!--Rig Node Track Template-->
+    {@const trackClassName = GetTrackClassNameToUse(trackLabel, trackType, nodeGuid, parentTrackType, parentNodeGuid, parentNodeIsInGroup)}
     <div
-        class="rig-node-track {trackType === TrackType.Root
-            ? 'root-track'
-            : ''}"
+        class="rig-node-track
+        {trackClassName} 
+        {trackType === TrackType.Root ? 'root-track' : ''} 
+        {trackType === TrackType.Group ? 'second-track' : ''} 
+        {trackType === TrackType.Element
+            ? parentTrackType === TrackType.Group
+                ? 'third-track'
+                : 'second-track'
+            : ''} 
+        {(trackType === TrackType.Position || trackType === TrackType.Rotation || trackType === TrackType.Scale || trackType === TrackType.Rotation_Two) && parentTrackType === TrackType.Root
+            ? 'second-track'
+            : parentTrackType === TrackType.Group
+              ? 'third-track'
+              : parentTrackType === TrackType.Element
+                ? parentNodeIsInGroup
+                    ? 'third-track'
+                    : 'second-track'
+                : ''} 
+        "
     >
         {#if trackType !== TrackType.Rotation && trackType !== TrackType.Rotation_Two}
             <button class="rig-node-track-expand-button">
@@ -383,6 +434,7 @@ Last working on note:
         {/if}
         <p class="rig-node-track-label">{trackLabel}</p>
     </div>
+
     {#if trackType === TrackType.Root}
         <!--Render transform tracks-->
         {@render TransformTracks(nodeGuid, TrackType.Root)}
@@ -394,22 +446,68 @@ Last working on note:
     {:else if trackType === TrackType.Group}
         {@render TransformTracks(nodeGuid, TrackType.Group)}
         {#each rigObject?.elements.filter((e) => e.group_id === trackLabel) as element}
-            {@render RigNodeTrack(element.name, NodeType.Element, element.guid)}
+            {@render RigNodeTrack(
+                element.name,
+                NodeType.Element,
+                element.guid,
+                TrackType.Group,
+                nodeGuid,
+            )}
         {/each}
     {:else if trackType === TrackType.Element}
         {@render TransformTracks(nodeGuid, TrackType.Element)}
     {:else if trackType === TrackType.Position}
-        <div class="rig-node-track">
+        <div
+            class="rig-node-track
+            {parentTrackType === TrackType.Root
+            ? 'third-track'
+            : parentTrackType === TrackType.Group
+              ? 'fourth-track'
+              : parentTrackType === TrackType.Element
+                ? parentNodeIsInGroup
+                    ? 'fourth-track'
+                    : 'third-track'
+                : ''}"
+        >
             <p class="rig-node-track-label">X</p>
         </div>
-        <div class="rig-node-track">
+        <div class="rig-node-track
+            {parentTrackType === TrackType.Root
+            ? 'third-track'
+            : parentTrackType === TrackType.Group
+              ? 'fourth-track'
+              : parentTrackType === TrackType.Element
+                ? parentNodeIsInGroup
+                    ? 'fourth-track'
+                    : 'third-track'
+                : ''}">
             <p class="rig-node-track-label">Y</p>
         </div>
     {:else if trackType === TrackType.Scale}
-        <div class="rig-node-track">
+        <div
+            class="rig-node-track
+            {parentTrackType === TrackType.Root
+            ? 'third-track'
+            : parentTrackType === TrackType.Group
+              ? 'fourth-track'
+              : parentTrackType === TrackType.Element
+                ? parentNodeIsInGroup
+                    ? 'fourth-track'
+                    : 'third-track'
+                : ''}"
+        >
             <p class="rig-node-track-label">X</p>
         </div>
-        <div class="rig-node-track">
+        <div class="rig-node-track
+            {parentTrackType === TrackType.Root
+            ? 'third-track'
+            : parentTrackType === TrackType.Group
+              ? 'fourth-track'
+              : parentTrackType === TrackType.Element
+                ? parentNodeIsInGroup
+                    ? 'fourth-track'
+                    : 'third-track'
+                : ''}">
             <p class="rig-node-track-label">Y</p>
         </div>
     {/if}
@@ -509,13 +607,27 @@ Last working on note:
 
     .rig-node-tracks-container {
         display: flex;
+        position: relative;
         flex-direction: column;
         width: 40%;
         height: 100%;
         background-color: var(--bg-light);
-        padding-top: 35px;
         border-right: solid 1px var(--border-muted);
-        overflow-y: scroll;
+
+        .rig-node-tracks {
+            overflow-y: scroll;
+            &::-webkit-scrollbar {
+                appearance: none;
+                background-color: var(--bg);
+            }
+        }
+    }
+
+    .rig-node-tracks-container-header {
+        display: flex;
+        width: 100%;
+        min-height: 35px;
+        background-color: green;
     }
 
     .rig-node-track {
@@ -528,6 +640,18 @@ Last working on note:
 
         &.other-track {
             background-color: var(--bg-dark);
+        }
+
+        &.second-track {
+            margin-left: 20px;
+        }
+
+        &.third-track {
+            margin-left: 45px;
+        }
+
+        &.fourth-track {
+            margin-left: 75px;
         }
 
         .rig-node-track-expand-icon {
